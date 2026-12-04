@@ -117,10 +117,14 @@ Title="Korean Spell Check"
                     </StackPanel>
                 </Border>
                 <Grid x:Name="Review" RowDefinitions="Auto,*" IsVisible="False">
-                    <StackPanel x:Name="FilterBar" Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
-                        <Button x:Name="FilterAll" Classes="filter-chip active" Tag="all" Click="OnFilter" />
-                        <Button x:Name="FilterSpelling" Classes="filter-chip" Tag="spelling" Click="OnFilter" />
-                        <Button x:Name="FilterSpacing" Classes="filter-chip" Tag="spacing" Click="OnFilter" />
+                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,8">
+                        <TextBlock x:Name="ResultsSummary" FontSize="13" Foreground="{DynamicResource ReviewMuted}"
+                                   VerticalAlignment="Center" />
+                        <StackPanel x:Name="FilterBar" Orientation="Horizontal" Spacing="6">
+                            <Button x:Name="FilterAll" Classes="filter-chip active" Tag="all" Click="OnFilter" />
+                            <Button x:Name="FilterSpelling" Classes="filter-chip" Tag="spelling" Click="OnFilter" />
+                            <Button x:Name="FilterSpacing" Classes="filter-chip" Tag="spacing" Click="OnFilter" />
+                        </StackPanel>
                     </StackPanel>
                     <Border Grid.Row="1" Background="{DynamicResource ReviewSurface}"
                         BorderBrush="{DynamicResource ReviewFieldBorder}" BorderThickness="1" CornerRadius="8"

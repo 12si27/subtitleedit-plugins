@@ -305,7 +305,8 @@ public partial class PreviewWindow : Window
             _spacingFirst = SuggestionRow.SpacingFirst(_rows);
             Status.Text = _rows.Count == 0
                 ? _strings.Format(_strings.NoSuggestionsSummaryFormat, session.SelectedCount)
-                : _strings.Format(_strings.ResultsSummaryFormat, session.SelectedCount, _rows.Count);
+                : string.Empty;
+            ResultsSummary.Text = _strings.Format(_strings.ResultsSummaryFormat, session.SelectedCount, _rows.Count);
             LoadingState.IsVisible = false;
             Review.IsVisible = _rows.Count > 0;
             EditHint.IsVisible = Review.IsVisible;

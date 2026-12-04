@@ -35,7 +35,7 @@ internal sealed class UiStrings
         NoSuggestionsTitle = "수정 제안이 없습니다",
         NoSuggestionsDescription = "검사 결과가 있으면 이곳에서 원문과 수정안을 비교할 수 있습니다.",
         NoSuggestionsSummaryFormat = "검사한 자막 {0}개에서 수정 제안을 찾지 못했습니다.",
-        ResultsSummaryFormat = "전체 {0}줄 중 {1}줄 제안",
+        ResultsSummaryFormat = "{0}줄 중 {1}줄 제안",
         ApplyCountFormat = "적용할 자막 {0}개",
         Cancel = "취소",
         ApplySelected = "선택 적용",
