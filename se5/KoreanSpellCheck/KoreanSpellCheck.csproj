@@ -9,7 +9,24 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Plugin-Shared/Plugin-Shared.csproj" />
-    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
     <InternalsVisibleTo Include="KoreanSpellCheck.Tests" />
   </ItemGroup>
+
+  <!-- Self-contained builds use the app host directly, including inside Flatpak. -->
+  <Target Name="WriteSelfContainedPluginManifest" AfterTargets="Publish"
+          Condition="'$(SelfContained)' == 'true' and '$(RuntimeIdentifier)' != ''">
+    <PropertyGroup>
+      <_PluginOs Condition="$(RuntimeIdentifier.StartsWith('win'))">windows</_PluginOs>
+      <_PluginOs Condition="$(RuntimeIdentifier.StartsWith('linux'))">linux</_PluginOs>
+      <_PluginOs Condition="$(RuntimeIdentifier.StartsWith('osx'))">macos</_PluginOs>
+      <_PluginExe>$(AssemblyName)</_PluginExe>
+      <_PluginExe Condition="'$(_PluginOs)' == 'windows'">$(AssemblyName).exe</_PluginExe>
+      <_PluginManifest>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/plugin.json'))</_PluginManifest>
+      <_PluginManifest>$([System.Text.RegularExpressions.Regex]::Replace($(_PluginManifest), '"runtime":\s*"dotnet",\s*"entry":\s*"[^"]*"', '"executables": { "$(_PluginOs)": "$(_PluginExe)" }'))</_PluginManifest>
+    </PropertyGroup>
+    <Error Condition="'$(_PluginOs)' == '' or !$(_PluginManifest.Contains('&quot;executables&quot;'))"
+           Text="Could not write a self-contained plugin.json for $(RuntimeIdentifier)." />
+    <WriteLinesToFile File="$(PublishDir)plugin.json" Lines="$([MSBuild]::Escape($(_PluginManifest)))" Overwrite="true" />
+  </Target>
 </Project>

@@ -126,7 +126,7 @@ jobs:
           bash se5/KoreanSpellCheck/prepare-kiwi.sh "$BUILD_RID" \
             "$RUNNER_TEMP/staging/KoreanSpellCheck/kiwi-0.24.1"
 
-      - name: Write manifest and package zip
+      - name: Validate manifest and package zip
         env:
           BUILD_RID: ${{ matrix.rid }}
           BUILD_OS: ${{ matrix.os }}
@@ -134,9 +134,9 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/staging"
           test -f "KoreanSpellCheck/$BUILD_EXE"
-          jq --arg os "$BUILD_OS" --arg exe "$BUILD_EXE" \
-            'del(.runtime, .entry) | .executables = {($os): $exe}' \
-            "$GITHUB_WORKSPACE/se5/KoreanSpellCheck/plugin.json" > KoreanSpellCheck/plugin.json
+          jq -e --arg os "$BUILD_OS" --arg exe "$BUILD_EXE" \
+            '.executables == {($os): $exe} and (has("runtime") or has("entry") | not)' \
+            KoreanSpellCheck/plugin.json
           zip -qr "$GITHUB_WORKSPACE/KoreanSpellCheck-$BUILD_RID.zip" KoreanSpellCheck
 
       - name: Upload artifact

@@ -23,10 +23,10 @@ For a manual install, extract the `KoreanSpellCheck` folder from the ZIP into Su
 
 ## Build
 
-See the [GitHub Actions workflow](../../.github/workflows/korean-spell-check.yml) for platform builds. For a local Linux x64 build with the .NET 10 SDK, run these commands from the repository root.
+See the [GitHub Actions workflow](../../.github/workflows/korean-spell-check.yml) for platform builds. For a local Linux x64 build, including Subtitle Edit installed through Flatpak, run these commands from the repository root with the .NET 10 SDK.
 
 ```sh
-dotnet publish se5/KoreanSpellCheck -c Release -o /tmp/KoreanSpellCheck
+dotnet publish se5/KoreanSpellCheck -c Release -r linux-x64 --self-contained -o /tmp/KoreanSpellCheck
 bash se5/KoreanSpellCheck/prepare-kiwi.sh linux-x64 /tmp/KoreanSpellCheck/kiwi-0.24.1
 ```
 
