@@ -68,7 +68,7 @@ internal sealed class SpellCheckSession
             .Concat(KiwiCandidates.Spacing(text, kiwi.Space(text)));
 
         var accepted = new List<Suggestion>();
-        foreach (var candidate in candidates)
+        foreach (var candidate in KiwiCandidates.Filter(text, tokens, candidates))
         {
             if (analysis.ToSource(candidate.Range) is not { } source ||
                 accepted.Any(previous => previous.Source.Range.ConflictsWith(source.Range)))

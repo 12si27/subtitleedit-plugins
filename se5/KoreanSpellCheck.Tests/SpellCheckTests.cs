@@ -100,12 +100,12 @@ public sealed class SpellCheckTests
     [Fact]
     public void ProjectsOnlyStandaloneKiwiTypoTokens()
     {
-        var typo = new Morpheme(0, 2, "그때", 1.5f);
+        var typo = new Morpheme(0, 2, "그때", "NNG", 1.5f);
         var change = Assert.Single(KiwiCandidates.Typos("그떄", [typo]));
         Assert.Equal(new TextRange(0, 2), change.Range);
         Assert.Equal("그때", change.Replacement);
 
-        Assert.Empty(KiwiCandidates.Typos("그떄", [typo, new Morpheme(1, 1, "떄", 0)]));
+        Assert.Empty(KiwiCandidates.Typos("그떄", [typo, new Morpheme(1, 1, "떄", "NNG", 0)]));
     }
 
     [Fact]
