@@ -22,7 +22,7 @@ internal sealed class UiStrings
         DownloadProgressFormat = "{0:0.0} / {1:0.0} MB ({2:0}%)",
         DownloadFailed = "Kiwi 다운로드에 실패했습니다. 다시 시도해 주세요.",
         EditHint = "수정안 텍스트를 더블 클릭하여 직접 수정할 수 있습니다.",
-        CreditPluginBy = "플러그인 제작: 12시27분 (",
+        CreditPluginBy = "Plugin by 12시27분 (",
         SelectAll = "모든 수정 제안 선택",
         Suggestions = "수정 제안",
         ColumnKind = "종류",

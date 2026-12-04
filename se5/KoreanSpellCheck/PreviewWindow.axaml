@@ -67,25 +67,18 @@ Title="Korean Spell Check"
             <Grid Margin="16,12,16,10" ColumnDefinitions="*,Auto">
                 <TextBlock x:Name="Status" Text="Analyzing Korean text…" FontSize="13"
                            Foreground="{DynamicResource ReviewMuted}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                <StackPanel Grid.Column="1" HorizontalAlignment="Right" Margin="16,0,0,0"
-                            VerticalAlignment="Center" Spacing="2">
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="0">
-                        <TextBlock Text="Kiwi Lib (" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
-                                   VerticalAlignment="Center" />
-                        <HyperlinkButton Classes="credit-link" NavigateUri="https://github.com/bab2min/Kiwi/blob/v0.24.1/LICENSE"
-                                         Content="Apache 2.0" />
-                        <TextBlock Text=")" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="0">
-                        <TextBlock x:Name="CreditPluginBy" Text="Plugin by 12si27 (" FontSize="12"
-                                   Foreground="{DynamicResource ReviewMuted}"
-                                   VerticalAlignment="Center" />
-                        <HyperlinkButton Classes="credit-link" NavigateUri="https://github.com/12si27/subtitleedit-plugins"
-                                         Content="@12si27" />
-                        <TextBlock Text=")" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
-                                   VerticalAlignment="Center" />
-                    </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
+                            Margin="16,0,0,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="CreditPluginBy" Text="Plugin by 12si27 (" FontSize="12"
+                               Foreground="{DynamicResource ReviewMuted}" VerticalAlignment="Center" />
+                    <HyperlinkButton Classes="credit-link" NavigateUri="https://github.com/12si27/subtitleedit-plugins"
+                                     Content="@12si27" />
+                    <TextBlock Text=") · Kiwi (" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
+                               VerticalAlignment="Center" />
+                    <HyperlinkButton Classes="credit-link" NavigateUri="https://github.com/bab2min/Kiwi/blob/v0.24.1/LICENSE"
+                                     Content="Apache 2.0" />
+                    <TextBlock Text=")" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
+                               VerticalAlignment="Center" />
                 </StackPanel>
             </Grid>
 
