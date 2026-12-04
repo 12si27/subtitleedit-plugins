@@ -110,7 +110,7 @@ Title="Korean Spell Check"
                             </Grid>
                         </Border>
                         <ListBox Grid.Row="1" x:Name="Results"
-                                 Background="{DynamicResource ReviewSurface}" BorderThickness="0" Padding="0"
+                                 Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="0"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  ScrollViewer.VerticalScrollBarVisibility="Visible"
                                  ScrollViewer.AllowAutoHide="False" />
