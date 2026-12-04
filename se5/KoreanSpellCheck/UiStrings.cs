@@ -8,6 +8,17 @@ internal sealed class UiStrings
     {
         Title = "맞춤법 검사",
         LoadingModel = "Kiwi 모델 불러오는 중…",
+        DownloadTitle = "Kiwi 엔진 다운로드",
+        DownloadDescription = "한국어 맞춤법 검사를 사용하려면 Kiwi 엔진을 다운로드해야 합니다.",
+        DownloadQuestion = "맞춤법 검사에 필요한 Kiwi 엔진과 모델을 지금 다운로드할까요?",
+        DownloadSizeFormat = "공식 Kiwi 릴리스에서 약 {0:0} MB를 다운로드합니다. 이후에는 오프라인으로 사용할 수 있습니다.",
+        DownloadRequired = "Kiwi 엔진 다운로드가 필요합니다.",
+        Download = "다운로드",
+        NotNow = "나중에",
+        DownloadingKiwi = "Kiwi 다운로드 중…",
+        InstallingKiwi = "파일 검증 및 압축 해제 중…",
+        DownloadProgressFormat = "{0:0.0} / {1:0.0} MB ({2:0}%)",
+        DownloadFailed = "Kiwi 다운로드에 실패했습니다. 다시 시도해 주세요.",
         EditHint = "수정안 텍스트를 더블 클릭하여 직접 수정할 수 있습니다.",
         CreditPluginBy = "플러그인 제작: 12시27분 (",
         SelectAll = "모든 수정 제안 선택",
@@ -48,6 +59,17 @@ internal sealed class UiStrings
     {
         Title = "Korean Spell Check",
         LoadingModel = "Loading Kiwi model…",
+        DownloadTitle = "Download Kiwi",
+        DownloadDescription = "The Kiwi engine is required to check Korean subtitles.",
+        DownloadQuestion = "Download the Kiwi engine and model now?",
+        DownloadSizeFormat = "About {0:0} MB will be downloaded from the official Kiwi release. After that, the plugin works offline.",
+        DownloadRequired = "Kiwi needs to be downloaded.",
+        Download = "Download",
+        NotNow = "Not now",
+        DownloadingKiwi = "Downloading Kiwi…",
+        InstallingKiwi = "Verifying and extracting files…",
+        DownloadProgressFormat = "{0:0.0} / {1:0.0} MB ({2:0}%)",
+        DownloadFailed = "Kiwi download failed. Please try again.",
         EditHint = "Double-click suggestion text to edit it.",
         CreditPluginBy = "Plugin by 12si27 (",
         SelectAll = "Select all suggestions",
@@ -86,6 +108,17 @@ internal sealed class UiStrings
 
     public required string Title { get; init; }
     public required string LoadingModel { get; init; }
+    public required string DownloadTitle { get; init; }
+    public required string DownloadDescription { get; init; }
+    public required string DownloadQuestion { get; init; }
+    public required string DownloadSizeFormat { get; init; }
+    public required string DownloadRequired { get; init; }
+    public required string Download { get; init; }
+    public required string NotNow { get; init; }
+    public required string DownloadingKiwi { get; init; }
+    public required string InstallingKiwi { get; init; }
+    public required string DownloadProgressFormat { get; init; }
+    public required string DownloadFailed { get; init; }
     public required string EditHint { get; init; }
     public required string CreditPluginBy { get; init; }
     public required string SelectAll { get; init; }

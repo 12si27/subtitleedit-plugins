@@ -42,6 +42,9 @@ public partial class PreviewWindow : Window
         ColumnOriginal.Text = _strings.ColumnOriginal;
         ColumnSuggestion.Text = _strings.ColumnSuggestion;
         EditHint.Text = _strings.EditHint;
+        DownloadTitle.Text = _strings.DownloadTitle;
+        DownloadDescription.Text = _strings.DownloadDescription;
+        DownloadButton.Content = _strings.Download;
         CancelButton.Content = _strings.Cancel;
         Apply.Content = _strings.ApplySelected;
         EmptyTitle.Text = _strings.NoSuggestionsTitle;
@@ -72,13 +75,10 @@ public partial class PreviewWindow : Window
     {
         base.OnOpened(e);
         this.BringToForeground();
-        using var cancellation = new CancellationTokenSource();
-        _checkCancellation = cancellation;
         try
         {
-            var session = new SpellCheckSession(_request, _strings);
-            _session = session;
-            if (session.SelectedCount == 0)
+            _session = new SpellCheckSession(_request, _strings);
+            if (_session.SelectedCount == 0)
             {
                 Status.Text = _strings.NoSubtitlesStatus;
                 EmptyTitle.Text = _strings.NoSubtitlesTitle;
@@ -87,7 +87,147 @@ public partial class PreviewWindow : Window
                 return;
             }
 
-            var suggestions = await Task.Run(() => session.Check(cancellation.Token));
+            var package = KiwiAssets.CurrentPackage ?? throw new NotSupportedException(_strings.UnsupportedPlatform);
+            if (!KiwiAssets.HasLocalAssets(package))
+            {
+                ShowDownloadState(package);
+                if (await ConfirmDownloadAsync(package) && !_closed)
+                {
+                    await RunCheckAsync(package);
+                }
+
+                return;
+            }
+
+            await RunCheckAsync(null);
+        }
+        catch (Exception exception)
+        {
+            if (!_closed)
+            {
+                ShowCheckError(exception);
+            }
+        }
+    }
+
+    private void ShowDownloadState(KiwiPackage package)
+    {
+        Review.IsVisible = false;
+        EmptyState.IsVisible = false;
+        EditHint.IsVisible = false;
+        DownloadState.IsVisible = true;
+        DownloadButton.IsEnabled = true;
+        DownloadProgress.IsVisible = false;
+        DownloadProgress.IsIndeterminate = false;
+        DownloadProgress.Value = 0;
+        Status.Text = _strings.DownloadRequired;
+        DownloadDetail.Text = _strings.Format(_strings.DownloadSizeFormat,
+            (package.Size + KiwiAssets.ModelArchiveSize) / 1_000_000.0);
+    }
+
+    private Task<bool> ConfirmDownloadAsync(KiwiPackage package)
+    {
+        var dialog = new Window
+        {
+            Title = _strings.DownloadTitle,
+            Width = 430,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            ShowInTaskbar = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+        };
+        var accept = new Button
+        {
+            Content = _strings.Download,
+            Classes = { "accent" },
+            MinWidth = 88,
+            IsDefault = true,
+        };
+        var decline = new Button { Content = _strings.NotNow, MinWidth = 88, IsCancel = true };
+        accept.Click += (_, _) => dialog.Close(true);
+        decline.Click += (_, _) => dialog.Close(false);
+        dialog.Content = new StackPanel
+        {
+            Margin = new Thickness(24),
+            Spacing = 16,
+            Children =
+            {
+                new TextBlock { Text = _strings.DownloadQuestion, TextWrapping = TextWrapping.Wrap },
+                new TextBlock
+                {
+                    Text = _strings.Format(_strings.DownloadSizeFormat,
+                        (package.Size + KiwiAssets.ModelArchiveSize) / 1_000_000.0),
+                    FontSize = 12,
+                    Opacity = 0.72,
+                    TextWrapping = TextWrapping.Wrap,
+                },
+                new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    Spacing = 8,
+                    Children = { decline, accept },
+                },
+            },
+        };
+        return dialog.ShowDialog<bool>(this);
+    }
+
+    private async void OnDownload(object? sender, RoutedEventArgs e)
+    {
+        if (KiwiAssets.CurrentPackage is { } package)
+        {
+            await RunCheckAsync(package);
+        }
+    }
+
+    private async Task RunCheckAsync(KiwiPackage? downloadPackage)
+    {
+        if (_closed || _checkCancellation is not null || _session is not { } session)
+        {
+            return;
+        }
+
+        using var cancellation = new CancellationTokenSource();
+        _checkCancellation = cancellation;
+        var downloading = downloadPackage is not null;
+        try
+        {
+            if (downloadPackage is { } package)
+            {
+                DownloadButton.IsEnabled = false;
+                DownloadProgress.IsVisible = true;
+                DownloadProgress.Value = 0;
+                Status.Text = _strings.DownloadingKiwi;
+                var progress = new Progress<KiwiDownloadProgress>(state =>
+                {
+                    if (_closed || _checkCancellation != cancellation || !DownloadState.IsVisible)
+                    {
+                        return;
+                    }
+
+                    DownloadProgress.IsIndeterminate = state.Installing;
+                    DownloadProgress.Value = state.Percent;
+                    Status.Text = state.Installing ? _strings.InstallingKiwi : _strings.DownloadingKiwi;
+                    DownloadDetail.Text = state.Installing ? _strings.InstallingKiwi :
+                        _strings.Format(_strings.DownloadProgressFormat,
+                            state.Downloaded / 1_000_000.0, state.Total / 1_000_000.0, state.Percent);
+                });
+
+                await Task.Run(() => KiwiInstaller.InstallAsync(package, KiwiAssets.CacheDirectory(package),
+                    _strings, progress, cancellation.Token, replaceIncomplete: true), cancellation.Token);
+                cancellation.Token.ThrowIfCancellationRequested();
+                downloading = false;
+            }
+
+            if (_closed)
+            {
+                return;
+            }
+
+            DownloadState.IsVisible = false;
+            Status.Text = _strings.LoadingModel;
+            var suggestions = await Task.Run(() => session.Check(cancellation.Token), cancellation.Token);
             if (_closed)
             {
                 return;
@@ -103,6 +243,7 @@ public partial class PreviewWindow : Window
                 ? _strings.Format(_strings.NoSuggestionsSummaryFormat, session.SelectedCount)
                 : _strings.Format(_strings.ResultsSummaryFormat, session.SelectedCount, _rows.Count);
             Review.IsVisible = _rows.Count > 0;
+            EditHint.IsVisible = Review.IsVisible;
             EmptyState.IsVisible = _rows.Count == 0;
             Results.ItemsSource = _rows;
             UpdateSelection();
@@ -114,17 +255,33 @@ public partial class PreviewWindow : Window
         {
             if (!_closed)
             {
-                Status.Text = exception.Message;
-                Review.IsVisible = false;
-                EmptyTitle.Text = _strings.ErrorTitle;
-                EmptyDescription.Text = exception.Message;
-                EmptyState.IsVisible = true;
+                if (downloading && downloadPackage is { } package)
+                {
+                    ShowDownloadState(package);
+                    Status.Text = _strings.DownloadFailed;
+                    DownloadDetail.Text = exception.Message;
+                }
+                else
+                {
+                    ShowCheckError(exception);
+                }
             }
         }
         finally
         {
             _checkCancellation = null;
         }
+    }
+
+    private void ShowCheckError(Exception exception)
+    {
+        Status.Text = exception.Message;
+        DownloadState.IsVisible = false;
+        Review.IsVisible = false;
+        EditHint.IsVisible = false;
+        EmptyTitle.Text = _strings.ErrorTitle;
+        EmptyDescription.Text = exception.Message;
+        EmptyState.IsVisible = true;
     }
 
     protected override void OnClosed(EventArgs e)

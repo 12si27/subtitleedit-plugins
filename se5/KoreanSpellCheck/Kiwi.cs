@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 
 namespace SubtitleEdit.Plugins.KoreanSpellCheck;
 
@@ -11,19 +10,6 @@ internal sealed class Kiwi : IDisposable
     private const int BuildDefaultWithCong = 15 | 0x0400;
     private const int MatchAll = 0x3f | (1 << 23);
     private const int BasicTypoSet = 1;
-
-    private static readonly (string Name, string Hash)[] ModelFiles =
-    [
-        ("combiningRule.txt", "4F78771DAA3DD8A52AA0B5C8824396578ECE8E8BBAA11CF3ADD82721B046BC15"),
-        ("cong.mdl", "5F64105E45F04E5313F41C0FF1DB5FE629780C8076C4A6FD3B1B2CF78C2CC934"),
-        ("default.dict", "D4293E44B2588D0C3AABBCE607A0F41AD3534ABD31B34139847B127254E01549"),
-        ("dialect.dict", "BB6F0AB37DBFCC0FD33DC679121218D24725AE438F31BB362F9B24703E93CDA2"),
-        ("extract.mdl", "A0C92FFC051E43AE497845CDB8D4C8B9E2F359893CB55C67279C76D1D531EE17"),
-        ("multi.dict", "E9EFF7712D163B214C750333A5D388AB77B50EC386AE55B360BABCD24C0C3195"),
-        ("nounchr.mdl", "4B687E36836DD60DCB7ADDCFCF369AC082B339BAB76549574AC1CE2B7CCD6836"),
-        ("sj.morph", "D0AF27B3863799CC2058F66C8058CB2BC0D16E8AE0DAAF42C7739B4E375523D7"),
-        ("typo.dict", "AA15E48FCD32886441FC1FF9719A3109D3192E91D4B67EFBD64260610D68322D"),
-    ];
 
     private static UiStrings _resolverStrings = UiStrings.For(null);
     private readonly UiStrings _strings;
@@ -57,36 +43,18 @@ internal sealed class Kiwi : IDisposable
         _strings = strings;
         _resolverStrings = strings;
 
-        var architecture = RuntimeInformation.ProcessArchitecture;
-        var supported = OperatingSystem.IsMacOS()
-            ? architecture is Architecture.Arm64 or Architecture.X64
-            : architecture == Architecture.X64 && (OperatingSystem.IsLinux() || OperatingSystem.IsWindows());
-        if (!supported)
+        if (KiwiAssets.CurrentPackage is null)
         {
             throw new NotSupportedException(_strings.UnsupportedPlatform);
         }
+
+        var model = GetAssetPath(ModelVariable, KiwiAssets.ModelDirectory);
+        KiwiAssets.ValidateModel(model, _strings);
 
         var version = Marshal.PtrToStringUTF8(Native.kiwi_version());
         if (version != Version)
         {
             throw new InvalidDataException(_strings.Format(_strings.LibraryVersionMismatchFormat, Version, version ?? string.Empty));
-        }
-
-        var model = GetAssetPath(ModelVariable, Path.Combine("models", "cong", "base"));
-        foreach (var (name, hash) in ModelFiles)
-        {
-            var path = Path.Combine(model, name);
-            if (!File.Exists(path))
-            {
-                throw new FileNotFoundException(
-                    _strings.Format(_strings.MissingModelFormat, Version, name, ModelVariable), path);
-            }
-
-            using var file = File.OpenRead(path);
-            if (Convert.ToHexString(SHA256.HashData(file)) != hash)
-            {
-                throw new InvalidDataException(_strings.Format(_strings.ModelHashMismatchFormat, Version, name));
-            }
         }
 
         _handle = RequireHandle(Native.kiwi_init(model, 1, BuildDefaultWithCong, 0));
@@ -171,7 +139,7 @@ internal sealed class Kiwi : IDisposable
 
     private static string GetAssetPath(string variable, string relativePath) =>
         Path.GetFullPath(Environment.GetEnvironmentVariable(variable) is { Length: > 0 } path
-            ? path : Path.Combine(AppContext.BaseDirectory, "kiwi-" + Version, relativePath));
+            ? path : Path.Combine(KiwiAssets.DefaultDirectory, relativePath));
 
     private nint RequireHandle(nint handle) => handle != 0 ? handle : throw NativeError();
 

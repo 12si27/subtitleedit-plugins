@@ -95,6 +95,23 @@ Title="Korean Spell Check"
                              ScrollViewer.AllowAutoHide="False" />
                 </Grid>
             </Border>
+            <Border x:Name="DownloadState" Background="{DynamicResource ReviewSurface}"
+                    BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="1" CornerRadius="8"
+                    IsVisible="False">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12"
+                            Margin="24" MaxWidth="480">
+                    <TextBlock x:Name="DownloadTitle" FontSize="17" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" />
+                    <TextBlock x:Name="DownloadDescription" TextWrapping="Wrap" TextAlignment="Center"
+                               Opacity="0.72" />
+                    <ProgressBar x:Name="DownloadProgress" Minimum="0" Maximum="100" Height="6"
+                                 IsVisible="False" HorizontalAlignment="Stretch" />
+                    <TextBlock x:Name="DownloadDetail" TextWrapping="Wrap" TextAlignment="Center"
+                               FontSize="12" Opacity="0.72" />
+                    <Button x:Name="DownloadButton" Classes="accent" HorizontalAlignment="Center"
+                            Click="OnDownload" />
+                </StackPanel>
+            </Border>
             <Border x:Name="EmptyState" Background="{DynamicResource ReviewSurface}"
                     BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="1" CornerRadius="8"
                     IsVisible="False">

@@ -158,7 +158,7 @@ jobs:
           KIWI_LIBRARY: ${{ matrix.library }}
         run: |
           kiwi_dir="$RUNNER_TEMP/kiwi-0.24.1"
-          bash se5/KoreanSpellCheck/prepare-kiwi.sh "$TEST_RID" "$kiwi_dir"
+          dotnet run --project se5/KoreanSpellCheck/KoreanSpellCheck.csproj -c Release -- --prepare-kiwi "$kiwi_dir" "$TEST_RID"
           {
             echo "KOREAN_SPELL_CHECK_KIWI_LIBRARY=$kiwi_dir/$KIWI_LIBRARY"
             echo "KOREAN_SPELL_CHECK_KIWI_MODEL=$kiwi_dir/models/cong/base"
@@ -225,13 +225,6 @@ jobs:
           test "$status" -eq 1
           grep -Fxq 'Usage: KoreanSpellCheck <requestFilePath>' <<< "$output"
 
-      - name: Bundle Kiwi library, model and notices
-        env:
-          BUILD_RID: ${{ matrix.rid }}
-        run: |
-          bash se5/KoreanSpellCheck/prepare-kiwi.sh "$BUILD_RID" \
-            "$RUNNER_TEMP/staging/KoreanSpellCheck/kiwi-0.24.1"
-
       - name: Validate manifest and package zip
         env:
           BUILD_RID: ${{ matrix.rid }}
@@ -240,6 +233,9 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/staging"
           test -f "KoreanSpellCheck/$BUILD_EXE"
+          test -f KoreanSpellCheck/kiwi-licenses/LICENSE
+          test -f KoreanSpellCheck/kiwi-licenses/NOTICE
+          test ! -e KoreanSpellCheck/kiwi-0.24.1
           jq -e --arg os "$BUILD_OS" --arg exe "$BUILD_EXE" \
             '.executables == {($os): $exe} and (has("runtime") or has("entry") | not)' \
             KoreanSpellCheck/plugin.json
@@ -286,4 +282,4 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$RELEASE_REF" \
             --title "KoreanSpellCheck v$RELEASE_VERSION" \
-            --notes "Self-contained Korean Spell Check plugin builds for Windows x64, Linux x64, Intel Mac and Apple Silicon, including Kiwi and its model."
+            --notes "Self-contained Korean Spell Check plugin builds for Windows x64, Linux x64, Intel Mac and Apple Silicon. Kiwi and its model are downloaded from the official release on first use."

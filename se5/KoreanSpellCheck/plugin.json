@@ -1,7 +1,7 @@
 {
   "apiVersion": 1,
   "name": "Korean Spell Check",
-  "description": "Shows spelling and spacing suggestions from Kiwi for selected Korean subtitles. Review each suggestion before applying. Works offline after installation.",
+  "description": "Shows spelling and spacing suggestions from Kiwi for selected Korean subtitles. Review each suggestion before applying. Works offline after a one-time Kiwi download.",
   "version": "0.1.0",
   "author": "12시27분 (@12si27)",
   "url": "https://github.com/12si27/subtitleedit-plugins/tree/add-korean-spell-check/se5/KoreanSpellCheck",
