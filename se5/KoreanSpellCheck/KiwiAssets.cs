@@ -61,29 +61,14 @@ internal static class KiwiAssets
         !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(Kiwi.LibraryVariable)) ||
         !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(Kiwi.ModelVariable));
 
-    internal static string BundledDirectory => Path.Combine(AppContext.BaseDirectory, "kiwi-" + Kiwi.Version);
-
-    internal static string CacheDirectory(KiwiPackage package)
-    {
-        var data = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
-        if (string.IsNullOrWhiteSpace(data))
-        {
-            throw new IOException("The local application data directory is unavailable.");
-        }
-
-        return Path.Combine(data, "Subtitle Edit", "KoreanSpellCheck", "kiwi-" + Kiwi.Version, package.Rid);
-    }
-
-    internal static string DefaultDirectory => CurrentPackage is { } package
-        ? IsComplete(BundledDirectory, package) ? BundledDirectory : CacheDirectory(package)
-        : BundledDirectory;
+    internal static string DefaultDirectory => Path.Combine(AppContext.BaseDirectory, "kiwi-" + Kiwi.Version);
 
     internal static bool IsComplete(string directory, KiwiPackage package) =>
         IsNonEmptyFile(Path.Combine(directory, package.LibraryName)) &&
         ModelFiles.All(file => IsNonEmptyFile(Path.Combine(directory, ModelDirectory, file.Name)));
 
     internal static bool HasLocalAssets(KiwiPackage package) =>
-        HasEnvironmentOverride || IsComplete(BundledDirectory, package) || IsComplete(CacheDirectory(package), package);
+        HasEnvironmentOverride || IsComplete(DefaultDirectory, package);
 
     private static bool IsNonEmptyFile(string path) => File.Exists(path) && new FileInfo(path).Length > 0;
 

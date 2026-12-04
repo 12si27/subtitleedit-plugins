@@ -199,8 +199,8 @@ public partial class PreviewWindow : Window
                     DownloadDetail.Text = Status.Text;
                 });
 
-                await Task.Run(() => KiwiInstaller.InstallAsync(package, KiwiAssets.CacheDirectory(package),
-                    _strings, progress, cancellation.Token, replaceIncomplete: true), cancellation.Token);
+                await Task.Run(() => KiwiInstaller.InstallAsync(package, KiwiAssets.DefaultDirectory,
+                    _strings, progress, cancellation.Token), cancellation.Token);
                 cancellation.Token.ThrowIfCancellationRequested();
                 downloading = false;
             }
