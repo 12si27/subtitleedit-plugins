@@ -9,9 +9,8 @@ internal sealed class UiStrings
         Title = "맞춤법 검사",
         LoadingModel = "Kiwi 모델 불러오는 중…",
         DownloadTitle = "Kiwi 엔진 다운로드",
-        DownloadDescription = "한국어 맞춤법 검사를 사용하려면 Kiwi 엔진을 다운로드해야 합니다.",
-        DownloadQuestion = "맞춤법 검사에 필요한 Kiwi 엔진과 모델을 지금 다운로드할까요?",
-        DownloadSizeFormat = "공식 Kiwi 릴리스에서 약 {0:0} MB를 다운로드합니다.\n이후에는 오프라인으로 사용할 수 있습니다.",
+        DownloadQuestion = "Kiwi 엔진과 모델을 다운로드할까요?",
+        DownloadSizeFormat = "약 {0:0} MB · 설치 후 오프라인 사용 가능",
         DownloadRequired = "Kiwi 엔진 다운로드가 필요합니다.",
         Download = "다운로드",
         NotNow = "나중에",
@@ -60,9 +59,8 @@ internal sealed class UiStrings
         Title = "Korean Spell Check",
         LoadingModel = "Loading Kiwi model…",
         DownloadTitle = "Download Kiwi",
-        DownloadDescription = "The Kiwi engine is required to check Korean subtitles.",
         DownloadQuestion = "Download the Kiwi engine and model now?",
-        DownloadSizeFormat = "About {0:0} MB will be downloaded from the official Kiwi release.\nAfter that, the plugin works offline.",
+        DownloadSizeFormat = "About {0:0} MB · Works offline after installation",
         DownloadRequired = "Kiwi needs to be downloaded.",
         Download = "Download",
         NotNow = "Not now",
@@ -109,7 +107,6 @@ internal sealed class UiStrings
     public required string Title { get; init; }
     public required string LoadingModel { get; init; }
     public required string DownloadTitle { get; init; }
-    public required string DownloadDescription { get; init; }
     public required string DownloadQuestion { get; init; }
     public required string DownloadSizeFormat { get; init; }
     public required string DownloadRequired { get; init; }

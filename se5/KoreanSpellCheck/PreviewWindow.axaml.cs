@@ -44,7 +44,6 @@ public partial class PreviewWindow : Window
         ColumnSuggestion.Text = _strings.ColumnSuggestion;
         EditHint.Text = _strings.EditHint;
         DownloadTitle.Text = _strings.DownloadTitle;
-        DownloadDescription.Text = _strings.DownloadDescription;
         DownloadButton.Content = _strings.Download;
         PromptTitle.Text = _strings.DownloadTitle;
         PromptQuestion.Text = _strings.DownloadQuestion;

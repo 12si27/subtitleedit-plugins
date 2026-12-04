@@ -110,11 +110,9 @@ Title="Korean Spell Check"
                         BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="1" CornerRadius="8"
                         IsVisible="False">
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12"
-                                Margin="24" Width="520" MaxWidth="520">
+                                Margin="24" Width="420" MaxWidth="420">
                         <TextBlock x:Name="DownloadTitle" FontSize="17" FontWeight="SemiBold"
                                    HorizontalAlignment="Center" />
-                        <TextBlock x:Name="DownloadDescription" TextWrapping="Wrap" TextAlignment="Center"
-                                   Opacity="0.72" />
                         <TextBlock x:Name="DownloadDetail" TextWrapping="Wrap" TextAlignment="Center"
                                    FontSize="12" Opacity="0.72" />
                         <ProgressBar x:Name="DownloadProgress" Minimum="0" Maximum="100" Height="8"
