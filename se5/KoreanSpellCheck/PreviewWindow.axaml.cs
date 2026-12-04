@@ -118,17 +118,21 @@ public partial class PreviewWindow : Window
         EditHint.IsVisible = false;
         DownloadState.IsVisible = true;
         DownloadButton.IsEnabled = true;
+        DownloadProgress.IsVisible = false;
+        DownloadProgressText.IsVisible = false;
         UpdateDownloadProgress(new KiwiDownloadProgress(0, package.Size + KiwiAssets.ModelArchiveSize, false));
         Status.Text = _strings.DownloadRequired;
-        DownloadDetail.Text = _strings.Format(_strings.DownloadSizeFormat,
+        DownloadInfo.Text = _strings.Format(_strings.DownloadSizeFormat, Kiwi.Version,
             (package.Size + KiwiAssets.ModelArchiveSize) / 1_000_000.0);
+        DownloadDetail.Text = string.Empty;
+        DownloadDetail.IsVisible = false;
     }
 
     // Keep the confirmation in the plugin window. A native owned modal opened
     // during OnOpened can leave the window inaccessible on Linux compositors.
     private void ShowDownloadPrompt()
     {
-        PromptDetail.Text = DownloadDetail.Text;
+        PromptDetail.Text = DownloadInfo.Text;
         CancelButton.IsCancel = false;
         MainContent.IsEnabled = false;
         DownloadPrompt.IsVisible = true;
@@ -185,6 +189,9 @@ public partial class PreviewWindow : Window
             {
                 DownloadButton.IsEnabled = false;
                 DownloadDetail.Text = _strings.DownloadingKiwi;
+                DownloadDetail.IsVisible = true;
+                DownloadProgress.IsVisible = true;
+                DownloadProgressText.IsVisible = true;
                 UpdateDownloadProgress(new KiwiDownloadProgress(0, package.Size + KiwiAssets.ModelArchiveSize, false));
                 Status.Text = _strings.DownloadingKiwi;
                 var progress = new Progress<KiwiDownloadProgress>(state =>
@@ -248,6 +255,7 @@ public partial class PreviewWindow : Window
                     ShowDownloadState(package);
                     Status.Text = _strings.DownloadFailed;
                     DownloadDetail.Text = exception.Message;
+                    DownloadDetail.IsVisible = true;
                 }
                 else
                 {

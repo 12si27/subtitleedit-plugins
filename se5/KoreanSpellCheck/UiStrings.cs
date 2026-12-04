@@ -8,9 +8,9 @@ internal sealed class UiStrings
     {
         Title = "한국어 맞춤법 검사기",
         LoadingModel = "Kiwi 모델 불러오는 중…",
-        DownloadTitle = "Kiwi 엔진 다운로드",
+        DownloadTitle = "모델 다운로드",
         DownloadQuestion = "Kiwi 엔진과 모델을 다운로드할까요?",
-        DownloadSizeFormat = "약 {0:0} MB · 설치 후 오프라인 사용 가능",
+        DownloadSizeFormat = "Kiwi {0} · 약 {1:0} MB",
         DownloadRequired = "Kiwi 엔진 다운로드가 필요합니다.",
         Download = "다운로드",
         NotNow = "나중에",
@@ -58,9 +58,9 @@ internal sealed class UiStrings
     {
         Title = "Korean Spell Check",
         LoadingModel = "Loading Kiwi model…",
-        DownloadTitle = "Download Kiwi",
+        DownloadTitle = "Download Model",
         DownloadQuestion = "Download the Kiwi engine and model now?",
-        DownloadSizeFormat = "About {0:0} MB · Works offline after installation",
+        DownloadSizeFormat = "Kiwi {0} · About {1:0} MB",
         DownloadRequired = "Kiwi needs to be downloaded.",
         Download = "Download",
         NotNow = "Not now",
