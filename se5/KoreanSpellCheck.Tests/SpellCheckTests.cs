@@ -7,6 +7,16 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 public sealed class SpellCheckTests
 {
     [Fact]
+    public void ExplainsAcceptedSpacingFromTheAnalyzedBoundary()
+    {
+        var tokens = new[] { new Morpheme(0, 1, "그", "MM", 0), new Morpheme(1, 2, "시절", "NNG", 0) };
+        var suggestion = Assert.Single(KiwiCandidates.Filter("그시절", tokens, KiwiCandidates.Spacing("그시절", "그 시절")));
+        Assert.Equal(SuggestionReason.DeterminerNoun, suggestion.Reason);
+        Assert.Equal("그 · 시절", suggestion.Context);
+        Assert.Contains("관형사", UiStrings.For("ko").Reason(suggestion.Reason));
+    }
+
+    [Fact]
     public void MixedSuggestionsAppearInBothCategoryFilters()
     {
         var typo = CreateSuggestion(0, new TextRange(0, 2), "그떄", "그때");

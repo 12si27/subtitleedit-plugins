@@ -176,4 +176,32 @@ internal sealed class UiStrings
 
     internal string Format(string format, params object[] arguments) =>
         string.Format(CultureInfo.CurrentCulture, format, arguments);
+
+    internal string Reason(SuggestionReason reason) => (ReferenceEquals(this, Korean), reason) switch
+    {
+        (true, SuggestionReason.Typo) => "오타로 의심되는 표현입니다.",
+        (true, SuggestionReason.Particle) => "체언과 뒤따르는 조사는 붙여 씁니다.",
+        (true, SuggestionReason.SingleMorpheme) => "하나의 형태소로 분석되어 붙여 쓸 것을 제안합니다.",
+        (true, SuggestionReason.DeterminerNoun) => "관형사와 뒤따르는 명사는 띄어 씁니다.",
+        (true, SuggestionReason.NounDeterminer) => "명사 뒤에 새로운 관형어가 시작되는 경계입니다.",
+        (true, SuggestionReason.EndingNoun) => "관형형 어미와 뒤따르는 명사는 띄어 씁니다.",
+        (true, SuggestionReason.Adverb) => "부사와 뒤따르는 말의 경계입니다.",
+        (true, SuggestionReason.Auxiliary) => "연결 어미 뒤의 보조 용언을 띄어 쓸 수 있습니다.",
+        (true, SuggestionReason.DependentNoun) => "의존 명사와 뒤따르는 용언은 띄어 씁니다.",
+        (true, _) => "분석된 어절의 경계를 띄어 쓸 것을 제안합니다.",
+        (false, SuggestionReason.Typo) => "This expression may contain a typo.",
+        (false, SuggestionReason.Particle) => "A particle is written together with the preceding noun.",
+        (false, SuggestionReason.SingleMorpheme) => "The text was analyzed as a single morpheme.",
+        (false, SuggestionReason.DeterminerNoun) => "A determiner is separated from the following noun.",
+        (false, SuggestionReason.NounDeterminer) => "A new modifier begins after the noun.",
+        (false, SuggestionReason.EndingNoun) => "A noun is separated from the preceding modifier ending.",
+        (false, SuggestionReason.Adverb) => "This is a boundary between an adverb and the following word.",
+        (false, SuggestionReason.Auxiliary) => "An auxiliary verb may be separated from the preceding ending.",
+        (false, SuggestionReason.DependentNoun) => "A dependent noun is separated from the following verb.",
+        _ => "A space is suggested at the analyzed word boundary.",
+    };
+
+    internal string ReasonHeading => ReferenceEquals(this, Korean) ? "제안 사유" : "Suggestion details";
+    internal string OriginalSuggestionsNote => ReferenceEquals(this, Korean)
+        ? "직접 수정하기 전 제안 기준" : "Based on the original suggestions";
 }

@@ -103,6 +103,7 @@ public partial class PreviewWindow : Window
         _afterHighlight = new SolidColorBrush(Color.Parse(dark ? "#2D5A43" : "#D6F1DB"));
 
         Results.ItemTemplate = new FuncDataTemplate<SuggestionRow>((row, _) => row is null ? null : BuildRow(row));
+        Results.SelectionChanged += (_, _) => UpdateReasons();
     }
 
     protected override async void OnOpened(EventArgs e)
@@ -495,6 +496,8 @@ public partial class PreviewWindow : Window
             SetDiffCell(afterPreview, diff.After, _afterHighlight);
             afterEditArea.IsVisible = false;
             afterPreview.IsVisible = true;
+            if (ReferenceEquals(Results.SelectedItem, row))
+                UpdateReasons();
         }
 
         return new Border
@@ -511,6 +514,34 @@ public partial class PreviewWindow : Window
             cell.VerticalAlignment = column > 2 ? VerticalAlignment.Top : VerticalAlignment.Center;
             Grid.SetColumn(cell, column);
             grid.Children.Add(cell);
+        }
+    }
+
+    private void UpdateReasons()
+    {
+        ReasonContent.Children.Clear();
+        if (Results.SelectedItem is not SuggestionRow row)
+        {
+            ReasonPanel.IsVisible = false;
+            return;
+        }
+
+        ReasonPanel.IsVisible = true;
+        var heading = _strings.ReasonHeading + (row.EditedText is null ? string.Empty : $" · {_strings.OriginalSuggestionsNote}");
+        ReasonContent.Children.Add(new TextBlock { Text = heading, FontWeight = FontWeight.SemiBold, FontSize = 12 });
+        foreach (var suggestion in row.Suggestions)
+        {
+            var candidate = suggestion.Candidate;
+            var label = candidate.Kind == IssueKind.Spelling
+                ? $"{suggestion.Original} → {candidate.Replacement}"
+                : candidate.Context ?? _strings.SpacingKind;
+            ReasonContent.Children.Add(new TextBlock
+            {
+                Text = $"{label}  ·  {_strings.Reason(candidate.Reason)}",
+                Foreground = (IBrush)Resources["ReviewMuted"]!,
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
+            });
         }
     }
 

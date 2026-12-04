@@ -103,7 +103,7 @@ Title="Korean Spell Check"
                         <ProgressBar IsIndeterminate="True" Height="8" />
                     </StackPanel>
                 </Border>
-                <Grid x:Name="Review" RowDefinitions="Auto,*" IsVisible="False">
+                <Grid x:Name="Review" RowDefinitions="Auto,*,Auto" IsVisible="False">
                     <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,8">
                         <StackPanel x:Name="FilterBar" Orientation="Horizontal" Spacing="6">
                             <Button x:Name="FilterAll" Classes="filter-chip active" Tag="all" Click="OnFilter" />
@@ -145,6 +145,13 @@ Title="Korean Spell Check"
                                  ScrollViewer.VerticalScrollBarVisibility="Visible"
                                  ScrollViewer.AllowAutoHide="False" />
                     </Grid>
+                    </Border>
+                    <Border x:Name="ReasonPanel" Grid.Row="2" IsVisible="False" Margin="0,10,0,0"
+                            BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="1" CornerRadius="6"
+                            Background="{DynamicResource ReviewSurface}" Padding="12,8">
+                        <ScrollViewer MaxHeight="110" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="ReasonContent" Spacing="4" />
+                        </ScrollViewer>
                     </Border>
                 </Grid>
                 <Border x:Name="DownloadState" Background="{DynamicResource ReviewSurface}"

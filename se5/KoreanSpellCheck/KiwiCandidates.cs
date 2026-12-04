@@ -3,8 +3,10 @@ using System.Text.RegularExpressions;
 namespace SubtitleEdit.Plugins.KoreanSpellCheck;
 
 internal enum IssueKind { Spelling, Spacing }
+internal enum SuggestionReason { Typo, Particle, SingleMorpheme, DeterminerNoun, NounDeterminer, EndingNoun, Adverb, Auxiliary, DependentNoun, WordBoundary }
 
-internal sealed record Candidate(string RuleId, IssueKind Kind, TextRange Range, string Replacement);
+internal sealed record Candidate(string RuleId, IssueKind Kind, TextRange Range, string Replacement,
+    SuggestionReason Reason = SuggestionReason.Typo, string? Context = null);
 
 internal static partial class KiwiCandidates
 {
@@ -87,8 +89,33 @@ internal static partial class KiwiCandidates
                 continue;
             }
 
-            yield return candidate;
+            if (candidate.Kind == IssueKind.Spacing)
+            {
+                var left = tokens.LastOrDefault(token => token.End == range.Start && token.Length > 0);
+                var right = tokens.FirstOrDefault(token => token.Start == range.End && token.Length > 0);
+                var reason = SpacingReason(candidate, left, right);
+                var context = left is not null && right is not null ? $"{left.Form} · {right.Form}" : null;
+                yield return candidate with { Reason = reason, Context = context };
+            }
+            else
+            {
+                yield return candidate;
+            }
         }
+    }
+
+    private static SuggestionReason SpacingReason(Candidate candidate, Morpheme? left, Morpheme? right)
+    {
+        if (candidate.Range.Length > 0)
+            return right is not null && right.Tag.StartsWith('J') && left?.Tag is "NNG" or "NNP" or "NNB" or "NP" or "NR"
+                ? SuggestionReason.Particle : SuggestionReason.SingleMorpheme;
+        if (left?.Tag == "MM" && right?.Tag is "NNG" or "NNB") return SuggestionReason.DeterminerNoun;
+        if (left?.Tag == "NNG" && right?.Tag == "MM") return SuggestionReason.NounDeterminer;
+        if (left?.Tag == "ETM" && right?.Tag is "NNG" or "NNB") return SuggestionReason.EndingNoun;
+        if (left?.Tag == "MAG") return SuggestionReason.Adverb;
+        if (left is { Tag: "EC", Form: "고" } && right?.Tag == "VX") return SuggestionReason.Auxiliary;
+        if (left is { Tag: "NNB", Form: "수" } && right?.Tag == "VA") return SuggestionReason.DependentNoun;
+        return SuggestionReason.WordBoundary;
     }
 
     [GeneratedRegex("""
