@@ -1,8 +1,8 @@
-# License sources for Kiwi 0.24.1
+# License sources for Kiwi 0.25.0
 
 Kiwi's LICENSE and NOTICE come from the source revision for the official release. The component revisions match that revision's submodules.
 
-- [Kiwi](https://github.com/bab2min/Kiwi/tree/724d00718f527bac3f8aef2f6ae3b6523b2aae74)
+- [Kiwi](https://github.com/bab2min/Kiwi/tree/6ffacb7c59da6fabf3cc7a6e6ee3652126fc6004)
 - [Eigen](https://gitlab.com/libeigen/eigen/-/tree/3147391d946bb4b6c68edd901f2add6ac1f31f8c)
 - [cpp-btree](https://github.com/bab2min/cpp-btree/tree/226ce3aed24702bef1b03dba4b3cb55bc0bf31dd)
 - [streamvbyte](https://github.com/fast-pack/streamvbyte/tree/862c2e7a4c39717b5a6e590c8a784bcd7924b20b)

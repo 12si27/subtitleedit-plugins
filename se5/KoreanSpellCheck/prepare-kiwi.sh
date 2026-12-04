@@ -11,30 +11,30 @@ if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 release="https://github.com/bab2min/Kiwi/releases/download/v$version"
 model="kiwi_model_v${version}_base.tgz"
-model_checksum=50d163e1af817444ef21f7ec5ea07ef69fb347282d57a6b49260f2039d4dc346
+model_checksum=2b32096ce9f48da6aaaf486db01ff46834e7e3dcb92f507879d35e3d2180a2dc
 
 case "$rid" in
   linux-x64)
     library="kiwi_lnx_x86_64_v$version.tgz"
-    checksum=534f3b507784ea0f2c26884a13c22f2bfa573f86b6c20b9856feb9050a88f47a
+    checksum=8c192e59f0c9c9cead291acbdb5b78495a6f6a35f19d270abea161d26706a174
     archive_entry="lib/libkiwi.so.$version"
     library_name=libkiwi.so
     ;;
   win-x64)
     library="kiwi_win_x64_v$version.zip"
-    checksum=857576c5e8492ec66f8327e35572b20f286b092a8e760fe780ace1a99afc3b30
+    checksum=f7f38f04dcba1b5192c7bcc16e9d948620d44e603e80d296db0a5b60dc756d85
     archive_entry=lib/kiwi.dll
     library_name=kiwi.dll
     ;;
   osx-arm64)
     library="kiwi_mac_arm64_v$version.tgz"
-    checksum=510680643980c4af94bee57151020b6373a098bac809084e7cb26080fc5bd9b9
+    checksum=969d20b34ba8706378f005cb3543f8183d5d0ed70cd35949c3dea09139c56272
     archive_entry="lib/libkiwi.$version.dylib"
     library_name=libkiwi.dylib
     ;;
   osx-x64)
     library="kiwi_mac_x86_64_v$version.tgz"
-    checksum=9042ea4ca99bbb57c8bd3574b2cb1542958734e1f1de8ff8fe6a6ad05e5f077a
+    checksum=698e3130f9925384dd730cfbda66b075ce1aa48d9db256a191a7a5f1f681f1f2
     archive_entry="lib/libkiwi.$version.dylib"
     library_name=libkiwi.dylib
     ;;

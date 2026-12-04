@@ -5,6 +5,18 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 public sealed class KiwiIntegrationTests
 {
     [KiwiFact]
+    public void CorrectsAnEditDistanceTypoWithFuzzyMatching()
+    {
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle { Paragraphs = [new PluginParagraph { Text = "이건 정맣 좋은 생각이야" }] },
+        });
+        var suggestion = Assert.Single(session.Check(default));
+        Assert.Equal("정맣", suggestion.Original);
+        Assert.Equal("정말", suggestion.Candidate.Replacement);
+    }
+
+    [KiwiFact]
     public void ChecksKoreanWithThePinnedNativeLibraryAndModel()
     {
         (string Original, string Expected, string[] Rules)[] fixtures =

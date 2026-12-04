@@ -11,7 +11,7 @@ Shows spelling and spacing suggestions from [Kiwi](https://github.com/bab2min/Ki
 
 Open **Plugins → Korean Spell Check** and choose **All lines** or **Selected lines** when prompted. The preview shows the full subtitle before and after, with the changes highlighted. Check the subtitles you want to correct. Subtitle Edit applies all changes on those rows as one undo step and preserves timing, styles, tags, and line breaks.
 
-The plugin checks each subtitle entry independently and uses Kiwi’s built-in typo and spacing suggestions. A precision-first filter skips uncertain edits, such as splitting names, accepted auxiliary-verb spellings and common lexical compounds.
+The plugin checks each subtitle entry independently and uses Kiwi’s built-in typo and spacing suggestions. Fuzzy typo matching also considers single-jamo edits when the original form is not already in the dictionary. A precision-first filter skips uncertain edits, such as splitting names, accepted auxiliary-verb spellings and common lexical compounds.
 The preview UI follows Subtitle Edit’s Korean or English UI language.
 
 ## Install

@@ -5,12 +5,13 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck;
 internal sealed class Kiwi : IDisposable
 {
     // Version-dependent archive sizes, hashes, model files and native ABI must also be checked on update.
-    internal const string Version = "0.24.1";
+    internal const string Version = "0.25.0";
     internal const string LibraryVariable = "KOREAN_SPELL_CHECK_KIWI_LIBRARY";
     internal const string ModelVariable = "KOREAN_SPELL_CHECK_KIWI_MODEL";
     private const int BuildDefaultWithCong = 15 | 0x0400;
     private const int MatchAll = 0x3f | (1 << 23);
     private const int BasicTypoSet = 1;
+    private const float FuzzyTypoCost = 2.0f;
 
     private static UiStrings _resolverStrings = UiStrings.For(null);
     private readonly UiStrings _strings;
@@ -62,7 +63,17 @@ internal sealed class Kiwi : IDisposable
         try
         {
             // The basic set excludes continual and lengthening corrections.
-            _typos = RequireHandle(Native.kiwi_typo_prepare(RequireHandle(Native.kiwi_typo_get_default(BasicTypoSet))));
+            var typoSet = RequireHandle(Native.kiwi_typo_copy(RequireHandle(Native.kiwi_typo_get_default(BasicTypoSet))));
+            try
+            {
+                if (Native.kiwi_typo_set_fuzzy_typo_cost(typoSet, FuzzyTypoCost, 0, 3) < 0)
+                    throw NativeError();
+                _typos = RequireHandle(Native.kiwi_typo_prepare(typoSet));
+            }
+            finally
+            {
+                Native.kiwi_typo_close(typoSet);
+            }
         }
         catch
         {
@@ -149,7 +160,7 @@ internal sealed class Kiwi : IDisposable
             _strings.NativeErrorFormat,
             Marshal.PtrToStringUTF8(Native.kiwi_error()) ?? _strings.UnknownNativeError));
 
-    // kiwi_analyze_option_t is passed by value. Keep the v0.24.1 field order and native alignment.
+    // kiwi_analyze_option_t is passed by value. Keep the Kiwi C API field order and native alignment.
     [StructLayout(LayoutKind.Sequential)]
     private struct AnalyzeOptions
     {
@@ -170,6 +181,9 @@ internal sealed class Kiwi : IDisposable
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern nint kiwi_error();
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern nint kiwi_init([MarshalAs(UnmanagedType.LPUTF8Str)] string modelPath, int threads, int options, int dialects);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern nint kiwi_typo_get_default(int set);
+        [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern nint kiwi_typo_copy(nint typos);
+        [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern int kiwi_typo_set_fuzzy_typo_cost(nint typos, float cost, int realWordErrors, int minJamo);
+        [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern int kiwi_typo_close(nint typos);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern nint kiwi_typo_prepare(nint typos);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern int kiwi_prepared_typo_close(nint typos);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern int kiwi_close(nint handle);
