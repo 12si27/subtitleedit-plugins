@@ -7,6 +7,22 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 public sealed class SpellCheckTests
 {
     [Fact]
+    public void SortingKeepsSelectionAndEditedTextAndUsesNumericLineOrder()
+    {
+        var strings = UiStrings.For("en");
+        var first = new SuggestionRow(1, "z", [CreateSuggestion(1, new TextRange(0, 1), "z", "b")], "SubRip", strings, () => { });
+        var second = new SuggestionRow(10, "a", [CreateSuggestion(10, new TextRange(0, 1), "a", "c")], "SubRip", strings, () => { });
+        first.Checked = false;
+        second.SetEditedText("a edited");
+
+        Assert.Equal(new[] { 1, 10 }, SuggestionRow.Sort([second, first], "number", false).Select(row => row.ParagraphIndex));
+        Assert.Equal(new[] { 10, 1 }, SuggestionRow.Sort([first, second], "original", false).Select(row => row.ParagraphIndex));
+        Assert.Equal(new[] { 10, 1 }, SuggestionRow.Sort([first, second], "suggestion", false).Select(row => row.ParagraphIndex));
+        Assert.False(first.Checked);
+        Assert.Equal("a edited", second.EditorText);
+    }
+
+    [Fact]
     public void WindowPlacementFitsCurrentScreenAndScaling()
     {
         var screen = new Screen(2, new PixelRect(0, 0, 1920, 1080), new PixelRect(0, 0, 1920, 1040), true);

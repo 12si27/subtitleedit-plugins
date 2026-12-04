@@ -26,6 +26,8 @@ public partial class PreviewWindow : Window
     private List<SuggestionRow> _rows = new();
     private bool _closed;
     private WindowPlacement? _normalPlacement;
+    private string _sortColumn = "number";
+    private bool _sortDescending;
 
     public PreviewWindow() : this(new PluginRequest()) { }
 
@@ -55,9 +57,7 @@ public partial class PreviewWindow : Window
         CreditPluginBy.Text = _strings.CreditPluginBy;
         KiwiCreditText.Text = $") · Kiwi {Kiwi.Version} (";
         KiwiLicenseLink.NavigateUri = new Uri($"https://github.com/bab2min/Kiwi/blob/v{Kiwi.Version}/LICENSE");
-        ColumnKind.Text = _strings.ColumnKind;
-        ColumnOriginal.Text = _strings.ColumnOriginal;
-        ColumnSuggestion.Text = _strings.ColumnSuggestion;
+        UpdateSortHeadings();
         EditHint.Text = _strings.EditHint;
         DownloadTitle.Text = _strings.DownloadTitle;
         DownloadButton.Content = _strings.Download;
@@ -376,7 +376,13 @@ public partial class PreviewWindow : Window
             Mode = BindingMode.TwoWay,
         });
 
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("44,64,116,*,*"), MinHeight = 48 };
+        var grid = new Grid { MinHeight = 48 };
+        foreach (var headerColumn in HeaderGrid.ColumnDefinitions)
+        {
+            var column = new ColumnDefinition();
+            column.Bind(ColumnDefinition.WidthProperty, new Binding(nameof(ColumnDefinition.Width)) { Source = headerColumn });
+            grid.ColumnDefinitions.Add(column);
+        }
         grid.Children.Add(check);
         AddCell(new TextBlock
         {
@@ -401,7 +407,8 @@ public partial class PreviewWindow : Window
         Grid.SetColumn(kind, 2);
         grid.Children.Add(kind);
         AddCell(BuildDiffCell(row.Diff.Before, _beforeHighlight), 3);
-        var afterPreview = BuildDiffCell(row.Diff.After, _afterHighlight);
+        var afterPreview = BuildDiffCell(row.EditedText is { } edited
+            ? CueDiff.Create(edited, Array.Empty<Suggestion>()).After : row.Diff.After, _afterHighlight);
         AddCell(afterPreview, 4);
         var afterEditArea = new Grid
         {
@@ -557,6 +564,26 @@ public partial class PreviewWindow : Window
         SelectAll.IsChecked = count == 0 ? false : count == _rows.Count ? true : null;
     }
 
+    private void OnSortColumn(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string column })
+            return;
+
+        _sortDescending = _sortColumn == column && !_sortDescending;
+        _sortColumn = column;
+        Results.ItemsSource = SuggestionRow.Sort(_rows, column, _sortDescending);
+        UpdateSortHeadings();
+    }
+
+    private void UpdateSortHeadings()
+    {
+        string Label(string name, string column) => name + (_sortColumn == column ? (_sortDescending ? " ▼" : " ▲") : "");
+        ColumnNumber.Content = Label("#", "number");
+        ColumnKind.Content = Label(_strings.ColumnKind, "kind");
+        ColumnOriginal.Content = Label(_strings.ColumnOriginal, "original");
+        ColumnSuggestion.Content = Label(_strings.ColumnSuggestion, "suggestion");
+    }
+
     private void OnSelectAll(object? sender, RoutedEventArgs e)
     {
         var isChecked = _rows.Any(row => !row.Checked);
@@ -602,13 +629,26 @@ internal sealed class SuggestionRow(
     internal CueDiff Diff { get; } = CueDiff.Create(original, suggestions);
     internal string Cue => (cueIndex + 1).ToString();
     internal int ParagraphIndex => cueIndex;
+    internal string OriginalText => original;
     internal string SuggestedText { get; } = ApplySuggestions(original, suggestions, strings);
-    internal string EditorText => SubtitleLineBreakPattern.Replace(SuggestedText, "\n");
+    internal string EditorText => SubtitleLineBreakPattern.Replace(EditedText ?? SuggestedText, "\n");
     internal string? EditedText { get; private set; }
 
     internal string Kind => suggestions.Select(item => item.Candidate.Kind).Distinct().Count() > 1
         ? strings.BothKinds
         : suggestions[0].Candidate.Kind == IssueKind.Spelling ? strings.SpellingKind : strings.SpacingKind;
+
+    internal static List<SuggestionRow> Sort(IEnumerable<SuggestionRow> rows, string column, bool descending)
+    {
+        var comparer = StringComparer.CurrentCultureIgnoreCase;
+        return column switch
+        {
+            "kind" => (descending ? rows.OrderByDescending(row => row.Kind, comparer) : rows.OrderBy(row => row.Kind, comparer)).ThenBy(row => row.ParagraphIndex).ToList(),
+            "original" => (descending ? rows.OrderByDescending(row => row.OriginalText, comparer) : rows.OrderBy(row => row.OriginalText, comparer)).ThenBy(row => row.ParagraphIndex).ToList(),
+            "suggestion" => (descending ? rows.OrderByDescending(row => row.EditedText ?? row.SuggestedText, comparer) : rows.OrderBy(row => row.EditedText ?? row.SuggestedText, comparer)).ThenBy(row => row.ParagraphIndex).ToList(),
+            _ => (descending ? rows.OrderByDescending(row => row.ParagraphIndex) : rows.OrderBy(row => row.ParagraphIndex)).ToList(),
+        };
+    }
 
     public bool Checked
     {
