@@ -108,7 +108,7 @@ internal sealed partial class AnalysisText
         | (?<override> \{[^{}\r\n]*\} )
         | <(?: [^<>"'\r\n] | "[^"\r\n]*" | '[^'\r\n]*' )+>
         """, RegexOptions.IgnorePatternWhitespace | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex FormatCode();
+    internal static partial Regex FormatCode();
 
     [GeneratedRegex(@"\\p0*[1-9]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DrawingMode();

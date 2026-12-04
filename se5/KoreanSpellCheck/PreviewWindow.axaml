@@ -1,41 +1,63 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="using:SubtitleEdit.Plugins.KoreanSpellCheck"
         x:Class="SubtitleEdit.Plugins.KoreanSpellCheck.PreviewWindow"
         Title="한국어 맞춤법 검사"
-        Width="780" Height="590" MinWidth="500" MinHeight="390"
+        Width="1050" Height="580" MinWidth="640" MinHeight="340"
         WindowStartupLocation="CenterScreen">
-    <Grid Margin="20" RowDefinitions="Auto,*,Auto,Auto">
-        <TextBlock x:Name="Status" Text="Kiwi 모델을 불러오는 중…" TextWrapping="Wrap" />
-        <ListBox Grid.Row="1" Margin="0,12" x:Name="Results" SelectionChanged="OnSelectionChanged"
-                 AutomationProperties.Name="수정 제안">
-            <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="local:SuggestionRow">
-                    <Grid ColumnDefinitions="42,58,88,*" Margin="3,2">
-                        <CheckBox IsChecked="{Binding Checked, Mode=TwoWay}"
-                                  AutomationProperties.Name="{Binding Summary}" />
-                        <TextBlock Grid.Column="1" Text="{Binding Cue}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2" Text="{Binding Kind}" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="3" Text="{Binding Summary}" VerticalAlignment="Center"
-                                   TextTrimming="CharacterEllipsis" />
+    <Window.Styles>
+        <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+        <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ReviewHover}" />
+        </Style>
+        <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ReviewSelected}" />
+        </Style>
+        <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ReviewSelected}" />
+        </Style>
+        <Style Selector="TextBlock.column-heading">
+            <Setter Property="Margin" Value="8,5" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button">
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="14" RowDefinitions="Auto,*,Auto">
+        <TextBlock x:Name="Status" Text="Kiwi 모델을 불러오는 중…" Margin="0,0,0,8" TextWrapping="Wrap" />
+        <Border Grid.Row="1" x:Name="Review" Background="{DynamicResource ReviewSurface}"
+                BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="1" CornerRadius="5"
+                ClipToBounds="True" IsVisible="False">
+            <Grid RowDefinitions="Auto,*">
+                <Border Background="{DynamicResource ReviewHeader}" BorderBrush="{DynamicResource ReviewBorder}"
+                        BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="44,56,106,*,*" MinHeight="29" Margin="0,0,14,0">
+                        <TextBlock Classes="column-heading" Text="적용" HorizontalAlignment="Center" Margin="0" />
+                        <TextBlock Classes="column-heading" Grid.Column="1" Text="#" />
+                        <TextBlock Classes="column-heading" Grid.Column="2" Text="종류" />
+                        <TextBlock Classes="column-heading" Grid.Column="3" Text="원문" />
+                        <TextBlock Classes="column-heading" Grid.Column="4" Text="수정안" />
                     </Grid>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
-        <Border Grid.Row="2" x:Name="Details" Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
-                Padding="12" CornerRadius="4" IsVisible="False">
-            <ScrollViewer MaxHeight="178" HorizontalScrollBarVisibility="Disabled">
-                <Grid ColumnDefinitions="55,*" RowDefinitions="Auto,Auto,Auto">
-                    <TextBlock Text="원문" FontWeight="SemiBold" />
-                    <TextBlock Grid.Column="1" x:Name="OriginalSentence" TextWrapping="Wrap" />
-                    <TextBlock Grid.Row="1" Margin="0,8" Text="수정안" FontWeight="SemiBold" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" x:Name="RevisedSentence" Margin="0,8" TextWrapping="Wrap" />
-                    <TextBlock Grid.Row="2" Text="이유" FontWeight="SemiBold" />
-                    <TextBlock Grid.Row="2" Grid.Column="1" x:Name="Reason" TextWrapping="Wrap" />
-                </Grid>
-            </ScrollViewer>
+                </Border>
+                <ListBox Grid.Row="1" x:Name="Results" AutomationProperties.Name="수정 제안"
+                         Background="{DynamicResource ReviewSurface}" BorderThickness="0" Padding="0"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         ScrollViewer.VerticalScrollBarVisibility="Visible"
+                         ScrollViewer.AllowAutoHide="False" />
+            </Grid>
         </Border>
-        <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" Margin="0,12,0,0">
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" Margin="0,10,0,0">
             <TextBlock x:Name="CheckedCount" VerticalAlignment="Center" />
             <Button Grid.Column="1" Content="취소" Margin="0,0,8,0" IsCancel="True" Click="OnCancel" />
             <Button Grid.Column="2" x:Name="Apply" Classes="accent" Content="선택 적용"

@@ -108,13 +108,13 @@ internal sealed class Kiwi : IDisposable
         }
     }
 
-    internal List<Morpheme> Analyze(string text, bool correctTypos)
+    internal List<Morpheme> Analyze(string text)
     {
         var options = new AnalyzeOptions
         {
             MatchOptions = MatchAll,
             DialectCost = 3,
-            TypoTransformer = correctTypos ? _typos : 0,
+            TypoTransformer = _typos,
             TypoThreshold = 2.5f,
         };
 
@@ -135,8 +135,6 @@ internal sealed class Kiwi : IDisposable
                     Native.kiwi_res_position(result, 0, index),
                     Native.kiwi_res_length(result, 0, index),
                     Marshal.PtrToStringUni(RequireHandle(Native.kiwi_res_form_w(result, 0, index)))!,
-                    Marshal.PtrToStringUTF8(RequireHandle(Native.kiwi_res_tag(result, 0, index)))!,
-                    Native.kiwi_res_sent_position(result, 0, index),
                     Native.kiwi_res_typo_cost(result, 0, index)));
             }
 
@@ -203,14 +201,12 @@ internal sealed class Kiwi : IDisposable
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern int kiwi_res_position(nint result, int analysis, int token);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern int kiwi_res_length(nint result, int analysis, int token);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern nint kiwi_res_form_w(nint result, int analysis, int token);
-        [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern nint kiwi_res_tag(nint result, int analysis, int token);
-        [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern int kiwi_res_sent_position(nint result, int analysis, int token);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern float kiwi_res_typo_cost(nint result, int analysis, int token);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern int kiwi_res_close(nint result);
     }
 }
 
-internal sealed record Morpheme(int Start, int Length, string Form, string Tag, int Sentence, float TypoCost)
+internal sealed record Morpheme(int Start, int Length, string Form, float TypoCost)
 {
     internal int End => Start + Length;
 }

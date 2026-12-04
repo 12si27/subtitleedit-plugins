@@ -1,19 +1,17 @@
 # Korean Spell Check (Subtitle Edit 5 plugin)
 
-Checks Korean subtitles for spelling, spacing, and grammar using [Kiwi](https://github.com/bab2min/Kiwi). The preview highlights each issue and shows a suggested correction with a short explanation.
+Shows spelling and spacing suggestions from [Kiwi](https://github.com/bab2min/Kiwi) for Korean subtitles.
 
 | Original | Suggestion |
 | --- | --- |
 | `그떄 그시절` | `그때 그 시절` |
-| `되요` | `돼요` |
-| `됬어` | `됐어` |
-| `책를 읽었어` | `책을 읽었어` |
+| `가는길이있습니다` | `가는 길이 있습니다` |
 
 ## Use
 
-Select the subtitles you want to check and open **Plugins → Korean Spell Check**. Check the suggestions you want to apply. Subtitle Edit applies them as one undo step and preserves timing, styles, tags, and line breaks.
+Open **Plugins → Korean Spell Check** and choose **All lines** or **Selected lines** when prompted. The preview shows the full subtitle before and after, with the changes highlighted. Check the subtitles you want to correct. Subtitle Edit applies all changes on those rows as one undo step and preserves timing, styles, tags, and line breaks.
 
-The plugin checks each subtitle entry independently. The spacing check suggests missing spaces at clear word boundaries.
+The plugin checks each subtitle entry independently and uses Kiwi’s built-in typo and spacing suggestions.
 
 ## Install
 

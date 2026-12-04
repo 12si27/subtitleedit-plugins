@@ -11,37 +11,25 @@ public sealed class KiwiIntegrationTests
         [
             ("그떄 그시절", "그때 그 시절", ["kiwi.basic-typo", "kiwi.spacing"]),
             ("그때 그 시절", "그때 그 시절", []),
-            ("되요. 책를 읽었어", "돼요. 책을 읽었어", ["ko.dwaeyo", "ko.object-particle"]),
-            ("돼요. 책을 읽었어", "돼요. 책을 읽었어", []),
-            ("사과을 먹었어", "사과를 먹었어", ["ko.object-particle"]),
-            ("사과를 먹었어", "사과를 먹었어", []),
+            ("되요. 책를 읽었어", "되요. 책를 읽었어", []),
             ("오랫만이야!", "오랜만이야!", ["kiwi.basic-typo"]),
             ("오랜만이야!", "오랜만이야!", []),
             ("며칠이야?", "며칠이야?", []),
-            ("몇일이야?", "몇일이야?", []), // Kiwi would insert a misleading space here.
-            ("'되요'라는 표기", "'되요'라는 표기", []),
-            ("떡볶이 맛있엉", "떡볶이 맛있엉", []),
-            ("진짜아 고마워!", "진짜아 고마워!", []),
-            ("신촌에서 박하랑 만났어.", "신촌에서 박하랑 만났어.", []),
-            ("Subtitle Edit에서 열었어.", "Subtitle Edit에서 열었어.", []),
-            ("😀 <i>그떄 그시절</i>\r\n되요.", "😀 <i>그때 그 시절</i>\r\n돼요.",
-                ["kiwi.basic-typo", "kiwi.spacing", "ko.dwaeyo"]),
+            ("몇일이야?", "몇 일이야?", ["kiwi.spacing"]),
+            ("진짜아 고마워!", "진짜 아 고마워!", ["kiwi.spacing"]),
+            ("신촌에서 박하랑 만났어.", "신촌에서 박 하랑 만났어.", ["kiwi.spacing"]),
+            ("북쪽 숲을 통과하면 도넛 궁전으로 가는길이있습니다.",
+                "북쪽 숲을 통과하면 도넛 궁전으로 가는 길이 있습니다.", ["kiwi.spacing", "kiwi.spacing"]),
+            ("😀 <i>그떄 그시절</i>\r\n오랫만이야!", "😀 <i>그때 그 시절</i>\r\n오랜만이야!",
+                ["kiwi.basic-typo", "kiwi.spacing", "kiwi.basic-typo"]),
             ("<i>그</i>떄", "<i>그</i>떄", []),
-            (@"{\i1}책를 읽었어{\i0}\N- 되요.", @"{\i1}책을 읽었어{\i0}\N- 돼요.",
-                ["ko.object-particle", "ko.dwaeyo"]),
-            (@"{\p1}m 0 0 l 10 10{\p0}\N되요", @"{\p1}m 0 0 l 10 10{\p0}\N되요", []),
-            ("다 됬어.", "다 됐어.", ["ko.dwaet-past"]),
-            ("다 됬다.", "다 됐다.", ["ko.dwaet-past"]),
-            ("다 됬습니다.", "다 됐습니다.", ["ko.dwaet-past"]),
-            ("이제 끝났으니까 됬다고 해.", "이제 끝났으니까 됐다고 해.", ["ko.dwaet-past"]),
-            ("됐.", "됐.", []),
+            (@"{\i1}그시절{\i0}\N오랫만이야!", @"{\i1}그 시절{\i0}\N오랜만이야!",
+                ["kiwi.spacing", "kiwi.basic-typo"]),
+            (@"{\p1}m 0 0 l 10 10{\p0}\N오랫만이야!", @"{\p1}m 0 0 l 10 10{\p0}\N오랫만이야!", []),
+            ("다 됬어.", "다 됬어.", []),
             ("됐어", "됐어", []),
             ("됐다", "됐다", []),
-            ("다 됐습니다.", "다 됐습니다.", []),
-            ("됐다고 했잖아.", "됐다고 했잖아.", []),
-            ("<i>됬어</i>", "<i>됐어</i>", ["ko.dwaet-past"]),
-            ("됬<i>어</i>", "됬<i>어</i>", []),
-            ("책를 읽었어", "책를 읽었어", []), // Outside the selection.
+            ("그시절", "그시절", []), // Outside the selection.
         ];
 
         var request = new PluginRequest
@@ -63,34 +51,32 @@ public sealed class KiwiIntegrationTests
                 .Select(item => item.Candidate.RuleId));
             Assert.Equal(expected, response.Subtitle?.Paragraphs?[index].Text ?? original);
         }
-
-        Assert.Equal("되요.", Assert.Single(suggestions, item =>
-            item.Source.ParagraphIndex == 2 && item.Candidate.RuleId == "ko.dwaeyo").Sentence);
     }
 
     [KiwiFact]
-    public void RecordsKnownSpellingGapsAndTheirCorrectCounterparts()
+    public void ChecksAllLinesWhenSubtitleEditSendsEmptySelection()
     {
-        (string Error, string Correct)[] gaps =
-        [
-            ("몇일이야?", "며칠이야?"),
-            ("어의없어.", "어이없어."),
-            ("설겆이했어?", "설거지했어?"),
-            ("금새 돌아올게.", "금세 돌아올게."),
-            ("궂이 그럴 필요는 없어.", "굳이 그럴 필요는 없어."),
-            ("내일 뵈요.", "내일 봬요."),
-        ];
-
-        var paragraphs = gaps.SelectMany(gap => new[] { gap.Error, gap.Correct })
-            .Select(text => new PluginParagraph { Text = text }).ToList();
         var session = new SpellCheckSession(new PluginRequest
         {
-            Subtitle = new PluginSubtitle { Paragraphs = paragraphs },
-            SelectedIndices = Enumerable.Range(0, paragraphs.Count).ToList(),
+            SelectedIndices = [],
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs =
+                [
+                    new PluginParagraph { Text = "오랫만이야!" },
+                    new PluginParagraph { Text = "그시절" },
+                    new PluginParagraph { Text = "오랫만이야!", IsComment = true },
+                ],
+            },
         });
 
-        // Update the error cases when a rule can correct them. Keep the controls free of suggestions.
-        Assert.Empty(session.Check(default));
+        var suggestions = session.Check(default);
+        Assert.Equal(new[] { 0, 1 }, suggestions.Select(item => item.Source.ParagraphIndex));
+
+        var response = session.Apply([suggestions[1]]);
+        Assert.Equal(PluginStatus.Ok, response.Status);
+        Assert.Equal(new[] { "오랫만이야!", "그 시절", "오랫만이야!" },
+            response.Subtitle!.Paragraphs!.Select(paragraph => paragraph.Text));
     }
 
     private sealed class KiwiFactAttribute : FactAttribute

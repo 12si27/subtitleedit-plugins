@@ -2,8 +2,7 @@ using SubtitleEdit.Plugins.Shared;
 
 namespace SubtitleEdit.Plugins.KoreanSpellCheck;
 
-internal sealed record Suggestion(Candidate Candidate, SourceRange Source, string Original,
-    string Sentence, int SentenceOffset);
+internal sealed record Suggestion(Candidate Candidate, SourceRange Source, string Original);
 
 internal sealed class SpellCheckSession
 {
@@ -16,8 +15,11 @@ internal sealed class SpellCheckSession
         _request = request;
         _paragraphs = request.Subtitle.Paragraphs
             ?? throw new InvalidOperationException("자막 항목 정보를 제공하는 Subtitle Edit 5 버전이 필요합니다.");
-        _selection = request.SelectedIndices.Where(index => index >= 0 && index < _paragraphs.Count)
-            .Distinct().Order().ToArray();
+        // SE clears selectedIndices when the user chooses All lines.
+        _selection = request.SelectedIndices.Count == 0
+            ? Enumerable.Range(0, _paragraphs.Count).ToArray()
+            : request.SelectedIndices.Where(index => index >= 0 && index < _paragraphs.Count)
+                .Distinct().Order().ToArray();
     }
 
     internal int SelectedCount => _selection.Length;
@@ -42,7 +44,7 @@ internal sealed class SpellCheckSession
             foreach (var analysis in AnalysisText.FromCue(index, paragraph.Text))
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (analysis.Text.Any(CorrectionRules.IsHangul))
+                if (analysis.Text.Any(KiwiCandidates.IsHangul))
                 {
                     CheckText(kiwi, analysis, suggestions);
                 }
@@ -55,20 +57,9 @@ internal sealed class SpellCheckSession
     private static void CheckText(Kiwi kiwi, AnalysisText analysis, List<Suggestion> suggestions)
     {
         var text = analysis.Text;
-        var corrected = kiwi.Analyze(text, correctTypos: true);
-        var literal = kiwi.Analyze(text, correctTypos: false);
-        var sentences = literal.Where(token => token.Sentence >= 0 && token.Start >= 0 && token.End <= text.Length)
-            .GroupBy(token => token.Sentence)
-            .Select(group => new TextRange(group.Min(token => token.Start),
-                group.Max(token => token.End) - group.Min(token => token.Start))).ToArray();
-
-        // Prefer specific rule explanations and use the typo analysis to
-        // identify spacing boundaries without splitting a corrected morpheme.
-        var candidates = CorrectionRules.Spelling(text)
-            .Concat(CorrectionRules.Grammar(text, corrected))
-            .Concat(CorrectionRules.Grammar(text, literal))
-            .Concat(CorrectionRules.KiwiTypos(text, corrected))
-            .Concat(CorrectionRules.Spacing(text, kiwi.Space(text), corrected));
+        var tokens = kiwi.Analyze(text);
+        var candidates = KiwiCandidates.Typos(text, tokens)
+            .Concat(KiwiCandidates.Spacing(text, kiwi.Space(text)));
 
         var accepted = new List<Suggestion>();
         foreach (var candidate in candidates)
@@ -79,15 +70,7 @@ internal sealed class SpellCheckSession
                 continue;
             }
 
-            var sentence = sentences.FirstOrDefault(range =>
-                range.Start <= candidate.Range.Start && range.End >= candidate.Range.End);
-            if (sentence.Length == 0)
-            {
-                sentence = new TextRange(0, text.Length);
-            }
-
-            accepted.Add(new Suggestion(candidate, source, text.Substring(candidate.Range.Start, candidate.Range.Length),
-                text.Substring(sentence.Start, sentence.Length), candidate.Range.Start - sentence.Start));
+            accepted.Add(new Suggestion(candidate, source, text.Substring(candidate.Range.Start, candidate.Range.Length)));
         }
 
         suggestions.AddRange(accepted.OrderBy(suggestion => suggestion.Source.Range.Start));

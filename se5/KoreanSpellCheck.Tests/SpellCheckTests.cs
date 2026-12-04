@@ -4,35 +4,6 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 
 public sealed class SpellCheckTests
 {
-    [Theory]
-    [InlineData("됬어", "됐어")]
-    [InlineData("됬다", "됐다")]
-    [InlineData("됬습니다", "됐습니다")]
-    [InlineData("됬다고", "됐다고")]
-    public void CorrectsOnlyTheTargetPastTenseWord(string original, string expected)
-    {
-        var rule = Assert.Single(CorrectionRules.Spelling($"다 {original}!"));
-        Assert.Equal("ko.dwaet-past", rule.RuleId);
-        Assert.Equal(IssueKind.Spelling, rule.Kind);
-        Assert.Equal(new TextRange(2, original.Length), rule.Range);
-        Assert.Equal(expected, rule.Replacement);
-    }
-
-    [Theory]
-    [InlineData("됐.")]
-    [InlineData("됐어")]
-    [InlineData("됐다")]
-    [InlineData("됐습니다")]
-    [InlineData("됐다고")]
-    [InlineData("안됬어")]
-    [InlineData("됬다가")]
-    [InlineData("됬어요")]
-    [InlineData("A됬어")]
-    public void LeavesCorrectAndNonStandaloneFormsAlone(string text)
-    {
-        Assert.Empty(CorrectionRules.Spelling(text));
-    }
-
     [Fact]
     public void MapsUtf16OffsetsAndRejectsEditsAcrossTagsOrBreaks()
     {
@@ -52,46 +23,48 @@ public sealed class SpellCheckTests
         Assert.Empty(AnalysisText.FromCue(2, @"{\p1}m 0 0 l 10 10{\p0}\N되요"));
     }
 
-    [Theory]
-    [InlineData("책를", "책", "를", "을")]
-    [InlineData("사과을", "사과", "을", "를")]
-    [InlineData("책을", "책", "을", null)]
-    [InlineData("사과를", "사과", "를", null)]
-    public void RequiresObjectParticleAndChoosesItByBatchim(string text, string noun, string particle, string? expected)
+    [Fact]
+    public void ProjectsKiwiSpacingWithoutChangingOtherCharacters()
     {
-        Morpheme stem = new(0, noun.Length, noun, "NNG", 0, 0);
-        var token = new Morpheme(noun.Length, 1, particle, "JKO", 0, 0);
-        var rules = CorrectionRules.Grammar(text, [stem, token]);
-        if (expected is null)
-        {
-            Assert.Empty(rules);
-        }
-        else
-        {
-            var rule = Assert.Single(rules);
-            Assert.Equal("ko.object-particle", rule.RuleId);
-            Assert.Equal(expected, rule.Replacement);
-            Assert.Equal(new TextRange(noun.Length, 1), rule.Range);
-        }
+        var changes = KiwiCandidates.Spacing("가는길이있습니다.", "가는 길이 있습니다.").ToArray();
+        Assert.Equal(new[] { new TextRange(2, 0), new TextRange(4, 0) },
+            changes.Select(change => change.Range));
+        Assert.All(changes, change => Assert.Equal(" ", change.Replacement));
 
-        Assert.Empty(CorrectionRules.Grammar(text, [stem, token with { Tag = "NNG" }]));
+        var removal = Assert.Single(KiwiCandidates.Spacing("책 을", "책을"));
+        Assert.Equal(new TextRange(1, 1), removal.Range);
+        Assert.Empty(removal.Replacement);
+
+        Assert.Empty(KiwiCandidates.Spacing("책\t을", "책을"));
+        Assert.Empty(KiwiCandidates.Spacing("그떄 그시절", "그때 그 시절"));
     }
 
     [Fact]
-    public void SpacingCannotSplitCorrectedMorphemeOrReconstructText()
+    public void ProjectsOnlyStandaloneKiwiTypoTokens()
     {
-        Morpheme[] tokens =
-        [
-            new(0, 2, "그때", "NNG", 0, 1.5f),
-            new(3, 1, "그", "MM", 0, 0),
-            new(4, 2, "시절", "NNG", 0, 0),
-        ];
+        var typo = new Morpheme(0, 2, "그때", 1.5f);
+        var change = Assert.Single(KiwiCandidates.Typos("그떄", [typo]));
+        Assert.Equal(new TextRange(0, 2), change.Range);
+        Assert.Equal("그때", change.Replacement);
 
-        var typo = Assert.Single(CorrectionRules.KiwiTypos("그떄 그시절", tokens));
-        Assert.Equal("그때", typo.Replacement);
-        var spacing = Assert.Single(CorrectionRules.Spacing("그떄 그시절", "그 떄 그 시절", tokens));
-        Assert.Equal(new TextRange(4, 0), spacing.Range);
-        Assert.Empty(CorrectionRules.Spacing("그떄 그시절", "그때 그 시절", tokens));
+        Assert.Empty(KiwiCandidates.Typos("그떄", [typo, new Morpheme(1, 1, "떄", 0)]));
+    }
+
+    [Fact]
+    public void ShowsBothSpacingChangesTogetherWithoutAddingPreviewMarkers()
+    {
+        var diff = CueDiff.Create("봐\r\n<i>가는길이있어요.</i>",
+        [
+            new Suggestion(new Candidate("kiwi.spacing", IssueKind.Spacing, new TextRange(8, 0), " "),
+                new SourceRange(0, new TextRange(8, 0)), ""),
+            new Suggestion(new Candidate("kiwi.spacing", IssueKind.Spacing, new TextRange(10, 0), " "),
+                new SourceRange(0, new TextRange(10, 0)), ""),
+        ]);
+
+        Assert.Equal("봐\n가는길이있어요.", string.Concat(diff.Before.Select(part => part.Text)));
+        Assert.Equal("봐\n가는 길이 있어요.", string.Concat(diff.After.Select(part => part.Text)));
+        Assert.Equal(new[] { "는길", "이있" }, diff.Before.Where(part => part.Changed).Select(part => part.Text));
+        Assert.Equal(new[] { "는 길", "이 있" }, diff.After.Where(part => part.Changed).Select(part => part.Text));
     }
 
     [Fact]
@@ -131,6 +104,20 @@ public sealed class SpellCheckTests
     }
 
     private static Suggestion CreateSuggestion(int index, TextRange range, string original, string replacement) =>
-        new(new Candidate("test", IssueKind.Spelling, range, replacement, ""), new SourceRange(index, range),
-            original, original, 0);
+        new(new Candidate("test", IssueKind.Spelling, range, replacement), new SourceRange(index, range), original);
+
+    [Fact]
+    public void InvalidExplicitSelectionDoesNotBecomeAllLines()
+    {
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            SelectedIndices = [-1, 1],
+            Subtitle = new PluginSubtitle { Paragraphs = [new PluginParagraph { Text = "되요" }] },
+        });
+
+        Assert.Equal(0, session.SelectedCount);
+        Assert.Empty(session.Check(default));
+        var suggestion = CreateSuggestion(0, new TextRange(0, 2), "되요", "돼요");
+        Assert.Equal(PluginStatus.Cancelled, session.Apply([suggestion]).Status);
+    }
 }

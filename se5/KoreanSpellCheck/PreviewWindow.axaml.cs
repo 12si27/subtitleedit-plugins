@@ -1,6 +1,11 @@
+using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
+using Avalonia.Controls.Templates;
+using Avalonia.Data;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using SubtitleEdit.Plugins.Shared;
@@ -10,7 +15,9 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck;
 public partial class PreviewWindow : Window
 {
     private readonly PluginRequest _request;
-    private readonly CancellationTokenSource _cancellation = new();
+    private readonly IBrush _beforeHighlight;
+    private readonly IBrush _afterHighlight;
+    private CancellationTokenSource? _checkCancellation;
     private SpellCheckSession? _session;
     private List<SuggestionRow> _rows = new();
     private bool _closed;
@@ -21,35 +28,53 @@ public partial class PreviewWindow : Window
     {
         _request = request;
         InitializeComponent();
+
+        var dark = PluginApp.ResolveThemeVariant(request) == ThemeVariant.Dark;
+        var theme = request.ThemeColors;
+        var background = ThemeColor(theme?.BackgroundColor, dark ? "#212121" : "#F5F5F5");
+        var accent = ThemeColor(theme?.AccentColor, dark ? "#3578C0" : "#2068B5");
+        Resources["ReviewSurface"] = new SolidColorBrush(Blend(background, dark ? Colors.Black : Colors.White, 0.4));
+        Resources["ReviewHeader"] = new SolidColorBrush(ThemeColor(theme?.BackgroundColorHeader, dark ? "#303030" : "#ECECEC"));
+        Resources["ReviewBorder"] = new SolidColorBrush(Blend(background, dark ? Colors.White : Colors.Black, 0.14));
+        Resources["ReviewHover"] = new SolidColorBrush(Blend(background, dark ? Colors.White : Colors.Black, 0.08));
+        Resources["ReviewSelected"] = new SolidColorBrush(Blend(background, accent, dark ? 0.6 : 0.23));
+        _beforeHighlight = new SolidColorBrush(Color.Parse(dark ? "#663B3D" : "#FFDEDD"));
+        _afterHighlight = new SolidColorBrush(Color.Parse(dark ? "#2D5A43" : "#D6F1DB"));
+
+        Results.ItemTemplate = new FuncDataTemplate<SuggestionRow>((row, _) => row is null ? null : BuildRow(row));
     }
 
     protected override async void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
         this.BringToForeground();
+        using var cancellation = new CancellationTokenSource();
+        _checkCancellation = cancellation;
         try
         {
             var session = new SpellCheckSession(_request);
             _session = session;
             if (session.SelectedCount == 0)
             {
-                Status.Text = "검사할 자막 항목을 선택한 뒤 다시 실행하세요.";
-                Results.IsVisible = false;
+                Status.Text = "검사할 자막이 없습니다.";
                 return;
             }
 
-            var suggestions = await Task.Run(() => session.Check(_cancellation.Token));
+            var suggestions = await Task.Run(() => session.Check(cancellation.Token));
             if (_closed)
             {
                 return;
             }
 
-            _rows = suggestions.Select(item => new SuggestionRow(item, UpdateSelection)).ToList();
-            Status.Text = _rows.Count == 0 ? $"선택한 자막 {session.SelectedCount}개에서 수정 제안을 찾지 못했습니다."
-                : $"선택한 자막 {session.SelectedCount}개 · 수정 제안 {_rows.Count}개";
-            Results.IsVisible = _rows.Count > 0;
+            var paragraphs = _request.Subtitle.Paragraphs!;
+            _rows = suggestions.GroupBy(item => item.Source.ParagraphIndex)
+                .Select(group => new SuggestionRow(group.Key, paragraphs[group.Key].Text,
+                    group.OrderBy(item => item.Source.Range.Start).ToArray(), UpdateSelection))
+                .ToList();
+            Status.Text = _rows.Count == 0 ? $"검사한 자막 {session.SelectedCount}개에서 수정 제안을 찾지 못했습니다."
+                : $"검사한 자막 {session.SelectedCount}개 · 제안이 있는 자막 {_rows.Count}개";
+            Review.IsVisible = _rows.Count > 0;
             Results.ItemsSource = _rows;
-            Results.SelectedIndex = _rows.Count > 0 ? 0 : -1;
             UpdateSelection();
         }
         catch (OperationCanceledException) when (_closed)
@@ -60,61 +85,80 @@ public partial class PreviewWindow : Window
             if (!_closed)
             {
                 Status.Text = exception.Message;
-                Results.IsVisible = false;
+                Review.IsVisible = false;
             }
         }
         finally
         {
-            _cancellation.Dispose();
+            _checkCancellation = null;
         }
     }
 
     protected override void OnClosed(EventArgs e)
     {
         _closed = true;
-        // Only cancel while the check is still pending.
-        if (_session is not null && Results.ItemsSource is null && Results.IsVisible)
-        {
-            _cancellation.Cancel();
-        }
-
+        _checkCancellation?.Cancel();
         base.OnClosed(e);
     }
 
-    private void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    private Grid BuildRow(SuggestionRow row)
     {
-        Details.IsVisible = Results.SelectedItem is SuggestionRow;
-        if (Results.SelectedItem is not SuggestionRow row)
+        var check = new CheckBox
         {
-            return;
+            MinHeight = 0,
+            MinWidth = 0,
+            Padding = new Thickness(0),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        AutomationProperties.SetName(check, $"{row.Cue}번 자막 수정 적용");
+        check.Bind(CheckBox.IsCheckedProperty, new Binding(nameof(SuggestionRow.Checked))
+        {
+            Source = row,
+            Mode = BindingMode.TwoWay,
+        });
+
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("44,56,106,*,*"), MinHeight = 28 };
+        grid.Children.Add(check);
+        AddCell(new TextBlock { Text = row.Cue }, 1);
+        AddCell(new TextBlock { Text = row.Kind, TextWrapping = TextWrapping.Wrap }, 2);
+        AddCell(BuildDiffCell(row.Diff.Before, _beforeHighlight), 3);
+        AddCell(BuildDiffCell(row.Diff.After, _afterHighlight), 4);
+        return grid;
+
+        void AddCell(TextBlock cell, int column)
+        {
+            cell.Margin = new Thickness(8, 4);
+            cell.FontSize = 13;
+            cell.VerticalAlignment = column > 2 ? VerticalAlignment.Top : VerticalAlignment.Center;
+            Grid.SetColumn(cell, column);
+            grid.Children.Add(cell);
+        }
+    }
+
+    private static TextBlock BuildDiffCell(IReadOnlyList<DiffPart> parts, IBrush highlight)
+    {
+        var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        foreach (var part in parts)
+        {
+            text.Inlines!.Add(new Run(part.Text) { Background = part.Changed ? highlight : null });
         }
 
-        var suggestion = row.Suggestion;
-        RenderSentence(OriginalSentence, suggestion, suggestion.Original.Length == 0 ? "│" : suggestion.Original);
-        RenderSentence(RevisedSentence, suggestion, suggestion.Candidate.Replacement == " " ? "␣" : suggestion.Candidate.Replacement);
-        Reason.Text = suggestion.Candidate.Reason;
+        return text;
     }
 
-    private void RenderSentence(TextBlock block, Suggestion suggestion, string marked)
-    {
-        var dark = ActualThemeVariant == ThemeVariant.Dark;
-        block.Inlines =
-        [
-            new Run(suggestion.Sentence[..suggestion.SentenceOffset]),
-            new Run(marked)
-            {
-                FontWeight = FontWeight.Bold,
-                Foreground = new SolidColorBrush(Color.Parse(dark ? "#FFF1C2" : "#302500")),
-                Background = new SolidColorBrush(Color.Parse(dark ? "#654C16" : "#FFE49B")),
-            },
-            new Run(suggestion.Sentence[(suggestion.SentenceOffset + suggestion.Original.Length)..]),
-        ];
-    }
+    private static Color ThemeColor(string? value, string fallback) =>
+        Color.TryParse(value, out var color) && color.A > 0 ? color : Color.Parse(fallback);
+
+    private static Color Blend(Color from, Color to, double amount) => Color.FromRgb(
+        (byte)Math.Round(from.R + (to.R - from.R) * amount),
+        (byte)Math.Round(from.G + (to.G - from.G) * amount),
+        (byte)Math.Round(from.B + (to.B - from.B) * amount));
 
     private void UpdateSelection()
     {
         var count = _rows.Count(row => row.Checked);
-        CheckedCount.Text = _rows.Count == 0 ? string.Empty : $"적용할 제안 {count}개";
+        CheckedCount.Text = _rows.Count == 0 ? string.Empty : $"적용할 자막 {count}개";
         Apply.IsEnabled = count > 0;
     }
 
@@ -122,7 +166,7 @@ public partial class PreviewWindow : Window
     {
         if (_session is not null)
         {
-            PluginApp.Response = _session.Apply(_rows.Where(row => row.Checked).Select(row => row.Suggestion));
+            PluginApp.Response = _session.Apply(_rows.Where(row => row.Checked).SelectMany(row => row.Suggestions));
             Close();
         }
     }
@@ -130,25 +174,17 @@ public partial class PreviewWindow : Window
     private void OnCancel(object? sender, RoutedEventArgs e) => Close();
 }
 
-internal sealed class SuggestionRow(Suggestion suggestion, Action selectionChanged)
+internal sealed class SuggestionRow(int cueIndex, string original, Suggestion[] suggestions, Action selectionChanged)
 {
     private bool _checked;
-    internal Suggestion Suggestion { get; } = suggestion;
 
-    public string Cue => $"{Suggestion.Source.ParagraphIndex + 1}번";
+    internal IReadOnlyList<Suggestion> Suggestions { get; } = suggestions;
+    internal CueDiff Diff { get; } = CueDiff.Create(original, suggestions);
+    internal string Cue => (cueIndex + 1).ToString();
 
-    public string Kind => Suggestion.Candidate.Kind switch
-    {
-        IssueKind.Spelling => "맞춤법",
-        IssueKind.Spacing => "띄어쓰기",
-        IssueKind.Grammar => "문법",
-        _ => throw new InvalidOperationException(),
-    };
-
-    public string Summary => Suggestion.Original.Length == 0
-        ? $"{Suggestion.Sentence[Suggestion.SentenceOffset - 1]}{Suggestion.Sentence[Suggestion.SentenceOffset]} → " +
-          $"{Suggestion.Sentence[Suggestion.SentenceOffset - 1]} {Suggestion.Sentence[Suggestion.SentenceOffset]}"
-        : $"{Suggestion.Original} → {Suggestion.Candidate.Replacement}";
+    internal string Kind => suggestions.Select(item => item.Candidate.Kind).Distinct().Count() > 1
+        ? "맞춤법, 띄어쓰기"
+        : suggestions[0].Candidate.Kind == IssueKind.Spelling ? "맞춤법" : "띄어쓰기";
 
     public bool Checked
     {
