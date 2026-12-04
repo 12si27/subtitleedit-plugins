@@ -117,7 +117,7 @@ Title="Korean Spell Check"
                     </StackPanel>
                 </Border>
                 <Grid x:Name="Review" RowDefinitions="Auto,*" IsVisible="False">
-                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
+                    <StackPanel x:Name="FilterBar" Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
                         <Button x:Name="FilterAll" Classes="filter-chip active" Tag="all" Click="OnFilter" />
                         <Button x:Name="FilterSpelling" Classes="filter-chip" Tag="spelling" Click="OnFilter" />
                         <Button x:Name="FilterSpacing" Classes="filter-chip" Tag="spacing" Click="OnFilter" />

@@ -30,6 +30,7 @@ public partial class PreviewWindow : Window
     private string _sortColumn = "number";
     private bool _sortDescending;
     private string _filter = "all";
+    private bool _spacingFirst;
 
     public PreviewWindow() : this(new PluginRequest()) { }
 
@@ -301,6 +302,7 @@ public partial class PreviewWindow : Window
                     group.OrderBy(item => item.Source.Range.Start).ToArray(), _request.Subtitle.Format,
                     _strings, UpdateSelection))
                 .ToList();
+            _spacingFirst = SuggestionRow.SpacingFirst(_rows);
             Status.Text = _rows.Count == 0
                 ? _strings.Format(_strings.NoSuggestionsSummaryFormat, session.SelectedCount)
                 : _strings.Format(_strings.ResultsSummaryFormat, session.SelectedCount, _rows.Count);
@@ -398,10 +400,13 @@ public partial class PreviewWindow : Window
         }, 1);
 
         var kind = new WrapPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 4, 0, 4) };
-        if (row.Suggestions.Any(item => item.Candidate.Kind == IssueKind.Spelling))
-            kind.Children.Add(MakeKindChip(_strings.SpellingKind, "mdi-spellcheck", "Spelling"));
-        if (row.Suggestions.Any(item => item.Candidate.Kind == IssueKind.Spacing))
-            kind.Children.Add(MakeKindChip(_strings.SpacingKind, "mdi-keyboard-space", "Spacing"));
+        foreach (var category in _spacingFirst ? new[] { IssueKind.Spacing, IssueKind.Spelling } : new[] { IssueKind.Spelling, IssueKind.Spacing })
+        {
+            if (row.Suggestions.Any(item => item.Candidate.Kind == category))
+                kind.Children.Add(category == IssueKind.Spelling
+                    ? MakeKindChip(_strings.SpellingKind, "mdi-spellcheck", "Spelling")
+                    : MakeKindChip(_strings.SpacingKind, "mdi-keyboard-space", "Spacing"));
+        }
         Grid.SetColumn(kind, 2);
         grid.Children.Add(kind);
         var beforePreview = BuildDiffCell(row.CurrentDiff.Before, _beforeHighlight);
@@ -606,6 +611,12 @@ public partial class PreviewWindow : Window
 
     private void UpdateFilterButtons()
     {
+        var first = _spacingFirst ? FilterSpacing : FilterSpelling;
+        if (FilterBar.Children[1] != first)
+        {
+            FilterBar.Children.Remove(first);
+            FilterBar.Children.Insert(1, first);
+        }
         SetFilterButton(FilterAll, "all", _strings.FilterAll, null, null, _rows.Count);
         SetFilterButton(FilterSpelling, "spelling", _strings.SpellingKind, "mdi-spellcheck", "Spelling", _rows.Count(row => row.MatchesFilter("spelling")));
         SetFilterButton(FilterSpacing, "spacing", _strings.SpacingKind, "mdi-keyboard-space", "Spacing", _rows.Count(row => row.MatchesFilter("spacing")));
@@ -698,6 +709,9 @@ internal sealed class SuggestionRow(
         "spacing" => suggestions.Any(item => item.Candidate.Kind == IssueKind.Spacing),
         _ => true,
     };
+
+    internal static bool SpacingFirst(IReadOnlyCollection<SuggestionRow> rows) =>
+        rows.Count(row => row.MatchesFilter("spacing")) > rows.Count(row => row.MatchesFilter("spelling"));
 
     internal static List<SuggestionRow> Sort(IEnumerable<SuggestionRow> rows, string column, bool descending)
     {
