@@ -41,6 +41,7 @@ public partial class PreviewWindow : Window
         Resources["ReviewHover"] = new SolidColorBrush(Blend(background, dark ? Colors.White : Colors.Black, 0.08));
         Resources["ReviewSelected"] = new SolidColorBrush(Blend(background, accent, dark ? 0.6 : 0.23));
         Resources["ReviewMuted"] = new SolidColorBrush(Blend(foreground, background, 0.38));
+        Resources["ReviewLink"] = new SolidColorBrush(Color.Parse(dark ? "#83B8F4" : "#2869A8"));
         Resources["ReviewChip"] = new SolidColorBrush(Blend(background, accent, dark ? 0.32 : 0.12));
         _beforeHighlight = new SolidColorBrush(Color.Parse(dark ? "#663B3D" : "#FFDEDD"));
         _afterHighlight = new SolidColorBrush(Color.Parse(dark ? "#2D5A43" : "#D6F1DB"));

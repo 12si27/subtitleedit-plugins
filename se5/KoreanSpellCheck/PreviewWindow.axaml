@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="SubtitleEdit.Plugins.KoreanSpellCheck.PreviewWindow"
-        Title="한국어 맞춤법 검사"
+Title="맞춤법 검사"
         Width="1100" Height="650" MinWidth="720" MinHeight="420"
         WindowStartupLocation="CenterScreen">
     <Window.Styles>
@@ -33,14 +33,40 @@
             <Setter Property="Padding" Value="16,5" />
             <Setter Property="CornerRadius" Value="5" />
         </Style>
+        <Style Selector="HyperlinkButton.credit-link">
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource ReviewLink}" />
+        </Style>
     </Window.Styles>
 
     <Grid Margin="20" RowDefinitions="Auto,*,Auto">
-        <StackPanel Margin="0,0,0,16" Spacing="4">
-            <TextBlock Text="한국어 맞춤법 검사" FontSize="21" FontWeight="SemiBold" />
-            <TextBlock x:Name="Status" Text="Kiwi 모델을 불러오는 중…" FontSize="13"
-                       Opacity="0.72" TextWrapping="Wrap" />
-        </StackPanel>
+        <Grid Margin="0,0,0,16" ColumnDefinitions="*,Auto">
+            <TextBlock Text="맞춤법 검사" FontSize="21" FontWeight="SemiBold"
+                       VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" HorizontalAlignment="Right" Spacing="2">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="0">
+                    <TextBlock Text="Kiwi Lib (" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
+                               VerticalAlignment="Center" />
+                    <HyperlinkButton Classes="credit-link" NavigateUri="https://github.com/bab2min/Kiwi/blob/v0.24.1/LICENSE"
+                                     Content="Apache 2.0" />
+                    <TextBlock Text=")" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="0">
+                    <TextBlock Text="Plugin by 12시27분 (" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
+                               VerticalAlignment="Center" />
+                    <HyperlinkButton Classes="credit-link" NavigateUri="https://github.com/12si27/subtitleedit-plugins"
+                                     Content="@12si27" />
+                    <TextBlock Text=")" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
 
         <Grid Grid.Row="1">
             <Border x:Name="Review" Background="{DynamicResource ReviewSurface}"
@@ -85,8 +111,9 @@
                 Margin="0,14,0,0" Padding="0,12,0,0">
             <Grid ColumnDefinitions="*,Auto,Auto">
                 <StackPanel VerticalAlignment="Center" Spacing="2">
+                    <TextBlock x:Name="Status" Text="Kiwi 모델을 불러오는 중…" FontSize="12"
+                               Opacity="0.72" TextWrapping="Wrap" />
                     <TextBlock x:Name="CheckedCount" FontWeight="SemiBold" />
-                    <TextBlock Text="선택한 자막의 수정 제안만 적용됩니다." FontSize="12" Opacity="0.68" />
                 </StackPanel>
                 <Button Grid.Column="1" Content="취소" Margin="0,0,8,0" IsCancel="True" Click="OnCancel" />
                 <Button Grid.Column="2" x:Name="Apply" Classes="accent" Content="선택 적용"
