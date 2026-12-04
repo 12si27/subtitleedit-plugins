@@ -37,6 +37,7 @@ public partial class PreviewWindow : Window
         Title = _strings.Title;
         Heading.Text = _strings.Title;
         Status.Text = _strings.LoadingModel;
+        LoadingText.Text = _strings.LoadingModel;
         CreditPluginBy.Text = _strings.CreditPluginBy;
         ColumnKind.Text = _strings.ColumnKind;
         ColumnOriginal.Text = _strings.ColumnOriginal;
@@ -212,6 +213,8 @@ public partial class PreviewWindow : Window
 
             DownloadState.IsVisible = false;
             Status.Text = _strings.LoadingModel;
+            LoadingState.IsVisible = true;
+            EditHint.IsVisible = false;
             var suggestions = await Task.Run(() => session.Check(cancellation.Token), cancellation.Token);
             if (_closed)
             {
@@ -227,6 +230,7 @@ public partial class PreviewWindow : Window
             Status.Text = _rows.Count == 0
                 ? _strings.Format(_strings.NoSuggestionsSummaryFormat, session.SelectedCount)
                 : _strings.Format(_strings.ResultsSummaryFormat, session.SelectedCount, _rows.Count);
+            LoadingState.IsVisible = false;
             Review.IsVisible = _rows.Count > 0;
             EditHint.IsVisible = Review.IsVisible;
             EmptyState.IsVisible = _rows.Count == 0;
@@ -262,6 +266,7 @@ public partial class PreviewWindow : Window
     {
         Status.Text = exception.Message;
         DownloadState.IsVisible = false;
+        LoadingState.IsVisible = false;
         Review.IsVisible = false;
         EditHint.IsVisible = false;
         EmptyTitle.Text = _strings.ErrorTitle;
