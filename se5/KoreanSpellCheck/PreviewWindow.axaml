@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="SubtitleEdit.Plugins.KoreanSpellCheck.PreviewWindow"
 Title="Korean Spell Check"
-        Width="1100" Height="650" MinWidth="720" MinHeight="420"
+        Width="1000" Height="650" MinWidth="720" MinHeight="420"
         WindowStartupLocation="CenterScreen">
     <Window.Styles>
         <Style Selector="ListBoxItem">
