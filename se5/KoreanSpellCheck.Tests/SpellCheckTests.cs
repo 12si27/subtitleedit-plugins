@@ -14,7 +14,7 @@ public sealed class SpellCheckTests
     {
         var strings = UiStrings.For(language);
 
-        Assert.Equal("맞춤법 검사", strings.Title);
+        Assert.Equal("한국어 맞춤법 검사기", strings.Title);
         Assert.Equal("취소", strings.Cancel);
     }
 

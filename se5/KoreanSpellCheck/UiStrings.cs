@@ -6,7 +6,7 @@ internal sealed class UiStrings
 {
     private static readonly UiStrings Korean = new()
     {
-        Title = "맞춤법 검사",
+        Title = "한국어 맞춤법 검사기",
         LoadingModel = "Kiwi 모델 불러오는 중…",
         DownloadTitle = "Kiwi 엔진 다운로드",
         DownloadQuestion = "Kiwi 엔진과 모델을 다운로드할까요?",
