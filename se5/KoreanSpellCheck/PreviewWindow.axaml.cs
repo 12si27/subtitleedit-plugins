@@ -57,7 +57,6 @@ public partial class PreviewWindow : Window
         LanguageCancelButton.Content = _strings.Cancel;
         LanguageContinueButton.Content = _strings.Continue;
         CreditPluginBy.Text = _strings.CreditPluginBy;
-        FilterLabel.Text = _strings.Suggestions;
         KiwiCreditText.Text = $") · Kiwi {Kiwi.Version} (";
         KiwiLicenseLink.NavigateUri = new Uri($"https://github.com/bab2min/Kiwi/blob/v{Kiwi.Version}/LICENSE");
         UpdateSortHeadings();
