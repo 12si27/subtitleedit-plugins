@@ -7,6 +7,22 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 public sealed class SpellCheckTests
 {
     [Fact]
+    public void MixedSuggestionsAppearInBothCategoryFilters()
+    {
+        var typo = CreateSuggestion(0, new TextRange(0, 2), "그떄", "그때");
+        var spacing = new Suggestion(new Candidate("spacing", IssueKind.Spacing, new TextRange(2, 0), " "),
+            new SourceRange(0, new TextRange(2, 0)), "");
+        var mixed = new SuggestionRow(0, "그떄야", [typo, spacing], "SubRip", UiStrings.For("ko"), () => { });
+        var spelling = new SuggestionRow(0, "그떄야", [typo], "SubRip", UiStrings.For("ko"), () => { });
+
+        Assert.True(mixed.MatchesFilter("spelling"));
+        Assert.True(mixed.MatchesFilter("spacing"));
+        Assert.True(spelling.MatchesFilter("spelling"));
+        Assert.False(spelling.MatchesFilter("spacing"));
+        Assert.True(spelling.MatchesFilter("all"));
+    }
+
+    [Fact]
     public void EditedPreviewKeepsOrRecalculatesHighlights()
     {
         var suggestion = CreateSuggestion(0, new TextRange(0, 2), "그떄", "그때");

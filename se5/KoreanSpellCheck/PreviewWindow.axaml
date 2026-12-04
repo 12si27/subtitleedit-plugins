@@ -61,6 +61,19 @@ Title="Korean Spell Check"
             <Setter Property="HorizontalContentAlignment" Value="Left" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
         </Style>
+        <Style Selector="Button.filter-chip">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ReviewBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="13" />
+            <Setter Property="MinHeight" Value="26" />
+            <Setter Property="Padding" Value="10,3" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <Style Selector="Button.filter-chip.active /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ReviewAccentSoft}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ReviewAccent}" />
+        </Style>
         <Style Selector="HyperlinkButton.credit-link">
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="Padding" Value="0" />
@@ -103,9 +116,17 @@ Title="Korean Spell Check"
                         <ProgressBar IsIndeterminate="True" Height="8" />
                     </StackPanel>
                 </Border>
-                <Border x:Name="Review" Background="{DynamicResource ReviewSurface}"
+                <Grid x:Name="Review" RowDefinitions="Auto,*" IsVisible="False">
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,0,8">
+                        <TextBlock x:Name="FilterLabel" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
+                                   VerticalAlignment="Center" Margin="0,0,4,0" />
+                        <Button x:Name="FilterAll" Classes="filter-chip active" Tag="all" Click="OnFilter" />
+                        <Button x:Name="FilterSpelling" Classes="filter-chip" Tag="spelling" Click="OnFilter" />
+                        <Button x:Name="FilterSpacing" Classes="filter-chip" Tag="spacing" Click="OnFilter" />
+                    </StackPanel>
+                    <Border Grid.Row="1" Background="{DynamicResource ReviewSurface}"
                         BorderBrush="{DynamicResource ReviewFieldBorder}" BorderThickness="1" CornerRadius="8"
-                        ClipToBounds="True" IsVisible="False">
+                        ClipToBounds="True">
                     <Grid RowDefinitions="Auto,*">
                         <Border Background="{DynamicResource ReviewHeader}" BorderBrush="{DynamicResource ReviewBorder}"
                                 BorderThickness="0,0,0,1">
@@ -135,7 +156,8 @@ Title="Korean Spell Check"
                                  ScrollViewer.VerticalScrollBarVisibility="Visible"
                                  ScrollViewer.AllowAutoHide="False" />
                     </Grid>
-                </Border>
+                    </Border>
+                </Grid>
                 <Border x:Name="DownloadState" Background="{DynamicResource ReviewSurface}"
                         BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="1" CornerRadius="8"
                         IsVisible="False">

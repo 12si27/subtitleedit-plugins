@@ -29,6 +29,7 @@ public partial class PreviewWindow : Window
     private WindowPlacement? _normalPlacement;
     private string _sortColumn = "number";
     private bool _sortDescending;
+    private string _filter = "all";
 
     public PreviewWindow() : this(new PluginRequest()) { }
 
@@ -56,6 +57,7 @@ public partial class PreviewWindow : Window
         LanguageCancelButton.Content = _strings.Cancel;
         LanguageContinueButton.Content = _strings.Continue;
         CreditPluginBy.Text = _strings.CreditPluginBy;
+        FilterLabel.Text = _strings.Suggestions;
         KiwiCreditText.Text = $") · Kiwi {Kiwi.Version} (";
         KiwiLicenseLink.NavigateUri = new Uri($"https://github.com/bab2min/Kiwi/blob/v{Kiwi.Version}/LICENSE");
         UpdateSortHeadings();
@@ -87,6 +89,7 @@ public partial class PreviewWindow : Window
         Resources["ReviewButton"] = new SolidColorBrush(Shift(background, dark ? 12 : -5));
         Resources["ReviewHover"] = new SolidColorBrush(Shift(background, dark ? 21 : -29));
         Resources["ReviewAccent"] = new SolidColorBrush(accent);
+        Resources["ReviewAccentSoft"] = new SolidColorBrush(Color.FromArgb((byte)(dark ? 70 : 46), accent.R, accent.G, accent.B));
         Resources["ReviewAccentHover"] = new SolidColorBrush(Shift(accent, 14));
         Resources["ReviewOnAccent"] = new SolidColorBrush(ContrastOnAccent(accent));
         Resources["ReviewSelected"] = new SolidColorBrush(Blend(background, accent, dark ? 0.6 : 0.23));
@@ -306,7 +309,8 @@ public partial class PreviewWindow : Window
             Review.IsVisible = _rows.Count > 0;
             EditHint.IsVisible = Review.IsVisible;
             EmptyState.IsVisible = _rows.Count == 0;
-            Results.ItemsSource = _rows;
+            UpdateFilterButtons();
+            RefreshResults();
             UpdateSelection();
         }
         catch (OperationCanceledException) when (_closed)
@@ -584,8 +588,45 @@ public partial class PreviewWindow : Window
 
         _sortDescending = _sortColumn == column && !_sortDescending;
         _sortColumn = column;
-        Results.ItemsSource = SuggestionRow.Sort(_rows, column, _sortDescending);
+        RefreshResults();
         UpdateSortHeadings();
+    }
+
+    private void OnFilter(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string filter } || _filter == filter)
+            return;
+
+        _filter = filter;
+        UpdateFilterButtons();
+        RefreshResults();
+    }
+
+    private void RefreshResults() => Results.ItemsSource = SuggestionRow.Sort(
+        _rows.Where(row => row.MatchesFilter(_filter)), _sortColumn, _sortDescending);
+
+    private void UpdateFilterButtons()
+    {
+        SetFilterButton(FilterAll, "all", _strings.FilterAll, null, null, _rows.Count);
+        SetFilterButton(FilterSpelling, "spelling", _strings.SpellingKind, "mdi-spellcheck", "Spelling", _rows.Count(row => row.MatchesFilter("spelling")));
+        SetFilterButton(FilterSpacing, "spacing", _strings.SpacingKind, "mdi-format-letter-spacing", "Spacing", _rows.Count(row => row.MatchesFilter("spacing")));
+    }
+
+    private void SetFilterButton(Button button, string filter, string label, string? icon, string? palette, int count)
+    {
+        button.Classes.Set("active", _filter == filter);
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
+        if (icon is not null && palette is not null)
+        {
+            content.Children.Add(new Icon
+            {
+                Value = icon, FontSize = 13, Foreground = (IBrush)Resources[palette + "ChipForeground"]!,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+        }
+        content.Children.Add(new TextBlock { Text = $"{label} {count}", VerticalAlignment = VerticalAlignment.Center });
+        button.Content = content;
+        AutomationProperties.SetName(button, $"{label} {count}");
     }
 
     private void UpdateSortHeadings()
@@ -651,6 +692,13 @@ internal sealed class SuggestionRow(
     internal string Kind => suggestions.Select(item => item.Candidate.Kind).Distinct().Count() > 1
         ? strings.BothKinds
         : suggestions[0].Candidate.Kind == IssueKind.Spelling ? strings.SpellingKind : strings.SpacingKind;
+
+    internal bool MatchesFilter(string filter) => filter switch
+    {
+        "spelling" => suggestions.Any(item => item.Candidate.Kind == IssueKind.Spelling),
+        "spacing" => suggestions.Any(item => item.Candidate.Kind == IssueKind.Spacing),
+        _ => true,
+    };
 
     internal static List<SuggestionRow> Sort(IEnumerable<SuggestionRow> rows, string column, bool descending)
     {

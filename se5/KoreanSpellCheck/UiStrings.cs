@@ -25,6 +25,7 @@ internal sealed class UiStrings
         CreditPluginBy = "Plugin by 12시27분 (",
         SelectAll = "모든 수정 제안 선택",
         Suggestions = "수정 제안",
+        FilterAll = "전체",
         ColumnKind = "종류",
         ColumnOriginal = "원문",
         ColumnSuggestion = "수정안",
@@ -78,6 +79,7 @@ internal sealed class UiStrings
         CreditPluginBy = "Plugin by 12si27 (",
         SelectAll = "Select all suggestions",
         Suggestions = "Suggestions",
+        FilterAll = "All",
         ColumnKind = "Type",
         ColumnOriginal = "Original",
         ColumnSuggestion = "Suggestion",
@@ -129,6 +131,7 @@ internal sealed class UiStrings
     public required string CreditPluginBy { get; init; }
     public required string SelectAll { get; init; }
     public required string Suggestions { get; init; }
+    public required string FilterAll { get; init; }
     public required string ColumnKind { get; init; }
     public required string ColumnOriginal { get; init; }
     public required string ColumnSuggestion { get; init; }
