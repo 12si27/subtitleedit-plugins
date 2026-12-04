@@ -13,7 +13,7 @@ public sealed class SpellCheckTests
             new Candidate("test", IssueKind.Spelling, new TextRange(0, 1), "y"),
             new SourceRange(0, new TextRange(0, 1)),
             "x");
-        var row = new SuggestionRow(0, "x", [suggestion], () => selectionChanges++);
+        var row = new SuggestionRow(0, "x", [suggestion], "SubRip", () => selectionChanges++);
         row.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
 
         row.Checked = true;
@@ -22,6 +22,21 @@ public sealed class SpellCheckTests
         Assert.True(row.Checked);
         Assert.Equal(nameof(SuggestionRow.Checked), Assert.Single(notifications));
         Assert.Equal(1, selectionChanges);
+    }
+
+    [Fact]
+    public void EditableRawTextKeepsSubtitleTagsAndLineBreaks()
+    {
+        var original = @"{\i1}그떄{\i0}\N다음 줄";
+        var suggestion = CreateSuggestion(0, new TextRange(5, 2), "그떄", "그때");
+        var row = new SuggestionRow(0, original, [suggestion], "Advanced Sub Station Alpha", () => { });
+
+        Assert.Equal(@"{\i1}그때{\i0}\N다음 줄", row.SuggestedText);
+        Assert.Equal("{\\i1}그때{\\i0}\n다음 줄", row.EditorText);
+
+        row.SetEditedText("{\\i1}그때 직접 수정{\\i0}\n다음 줄");
+
+        Assert.Equal(@"{\i1}그때 직접 수정{\i0}\N다음 줄", row.EditedText);
     }
 
     [Fact]
@@ -121,6 +136,34 @@ public sealed class SpellCheckTests
             edited.Effect, edited.MarginL, edited.Bookmark),
             (result.StartMs, result.EndMs, result.Style, result.Actor, result.Layer,
             result.Effect, result.MarginL, result.Bookmark));
+    }
+
+    [Fact]
+    public void ApplyUsesEditedRawParagraphAndKeepsItsMetadata()
+    {
+        var paragraph = new PluginParagraph
+        {
+            Text = @"{\i1}그떄 그시절{\i0}\N다음 줄",
+            StartMs = 1420,
+            EndMs = 3250,
+            Style = "Speaker",
+        };
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            SelectedIndices = [0],
+            Subtitle = new PluginSubtitle { Paragraphs = [paragraph] },
+        });
+        var suggestion = CreateSuggestion(0, new TextRange(5, 2), "그떄", "그때");
+        var editedText = @"{\i1}그때 직접 수정{\i0}\N다음 줄";
+
+        var response = session.Apply([suggestion], new Dictionary<int, string> { [0] = editedText });
+
+        Assert.Equal(PluginStatus.Ok, response.Status);
+        Assert.Equal(editedText, response.Subtitle!.Paragraphs![0].Text);
+        Assert.Equal((paragraph.StartMs, paragraph.EndMs, paragraph.Style),
+            (response.Subtitle.Paragraphs[0].StartMs, response.Subtitle.Paragraphs[0].EndMs,
+                response.Subtitle.Paragraphs[0].Style));
+        Assert.Equal(@"{\i1}그떄 그시절{\i0}\N다음 줄", paragraph.Text);
     }
 
     private static Suggestion CreateSuggestion(int index, TextRange range, string original, string replacement) =>

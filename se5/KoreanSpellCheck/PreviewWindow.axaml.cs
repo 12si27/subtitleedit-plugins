@@ -4,11 +4,13 @@ using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.Text.RegularExpressions;
 using SubtitleEdit.Plugins.Shared;
 
 namespace SubtitleEdit.Plugins.KoreanSpellCheck;
@@ -77,7 +79,7 @@ public partial class PreviewWindow : Window
             var paragraphs = _request.Subtitle.Paragraphs!;
             _rows = suggestions.GroupBy(item => item.Source.ParagraphIndex)
                 .Select(group => new SuggestionRow(group.Key, paragraphs[group.Key].Text,
-                    group.OrderBy(item => item.Source.Range.Start).ToArray(), UpdateSelection))
+                    group.OrderBy(item => item.Source.Range.Start).ToArray(), _request.Subtitle.Format, UpdateSelection))
                 .ToList();
             Status.Text = _rows.Count == 0 ? $"검사한 자막 {session.SelectedCount}개에서 수정 제안을 찾지 못했습니다."
                 : $"검사한 자막 {session.SelectedCount}개 · 제안이 있는 자막 {_rows.Count}개";
@@ -155,7 +157,88 @@ public partial class PreviewWindow : Window
         Grid.SetColumn(kind, 2);
         grid.Children.Add(kind);
         AddCell(BuildDiffCell(row.Diff.Before, _beforeHighlight), 3);
-        AddCell(BuildDiffCell(row.Diff.After, _afterHighlight), 4);
+        var afterPreview = BuildDiffCell(row.Diff.After, _afterHighlight);
+        AddCell(afterPreview, 4);
+        var afterEditArea = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+            IsVisible = false,
+        };
+        var afterEditor = new TextBox
+        {
+            Text = row.EditorText,
+            AcceptsReturn = false,
+            TextWrapping = TextWrapping.Wrap,
+            MinHeight = 48,
+            Margin = new Thickness(10, 6, 4, 6),
+            Padding = new Thickness(6, 4),
+            FontSize = 13,
+            VerticalAlignment = VerticalAlignment.Top,
+            Background = (IBrush)Resources["ReviewSurface"]!,
+            BorderBrush = (IBrush)Resources["ReviewBorder"]!,
+            BorderThickness = new Thickness(1),
+        };
+        var commitEdit = new Button
+        {
+            Content = "✓",
+            Width = 30,
+            Height = 30,
+            MinWidth = 30,
+            MinHeight = 30,
+            Margin = new Thickness(0, 6, 10, 6),
+            Padding = new Thickness(0),
+            CornerRadius = new CornerRadius(4),
+            Background = (IBrush)Resources["ReviewHeader"]!,
+            BorderBrush = (IBrush)Resources["ReviewBorder"]!,
+            BorderThickness = new Thickness(1),
+            Foreground = (IBrush)Resources["ReviewLink"]!,
+            VerticalAlignment = VerticalAlignment.Top,
+        };
+        AutomationProperties.SetName(afterEditor, $"{row.Cue}번 자막 수정안 편집");
+        AutomationProperties.SetName(commitEdit, $"{row.Cue}번 자막 수정안 편집 적용");
+        afterEditor.TextChanged += (_, _) => row.SetEditedText(afterEditor.Text ?? string.Empty);
+        afterPreview.DoubleTapped += (_, _) =>
+        {
+            afterPreview.IsVisible = false;
+            afterEditArea.IsVisible = true;
+            afterEditor.Focus();
+            afterEditor.CaretIndex = afterEditor.Text?.Length ?? 0;
+        };
+        afterEditor.KeyDown += (_, args) =>
+        {
+            if (args.Key == Key.Enter)
+            {
+                args.Handled = true;
+                if ((args.KeyModifiers & KeyModifiers.Shift) == 0)
+                {
+                    CommitEdit();
+                }
+                else
+                {
+                    var selectionStart = afterEditor.SelectionStart;
+                    var selectionLength = afterEditor.SelectionEnd - selectionStart;
+                    afterEditor.Text = (afterEditor.Text ?? string.Empty)
+                        .Remove(selectionStart, selectionLength)
+                        .Insert(selectionStart, "\n");
+                    afterEditor.CaretIndex = selectionStart + 1;
+                }
+            }
+        };
+        commitEdit.Click += (_, _) => CommitEdit();
+        afterEditArea.Children.Add(afterEditor);
+        Grid.SetColumn(commitEdit, 1);
+        afterEditArea.Children.Add(commitEdit);
+        Grid.SetColumn(afterEditArea, 4);
+        grid.Children.Add(afterEditArea);
+
+        void CommitEdit()
+        {
+            row.SetEditedText(afterEditor.Text ?? string.Empty);
+            SetDiffCell(afterPreview, CueDiff.Create(row.EditedText!, Array.Empty<Suggestion>()).After, _afterHighlight);
+            afterEditArea.IsVisible = false;
+            afterPreview.IsVisible = true;
+        }
+
         return new Border
         {
             BorderBrush = (IBrush)Resources["ReviewBorder"]!,
@@ -176,12 +259,17 @@ public partial class PreviewWindow : Window
     private static TextBlock BuildDiffCell(IReadOnlyList<DiffPart> parts, IBrush highlight)
     {
         var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        SetDiffCell(text, parts, highlight);
+        return text;
+    }
+
+    private static void SetDiffCell(TextBlock text, IReadOnlyList<DiffPart> parts, IBrush highlight)
+    {
+        text.Inlines!.Clear();
         foreach (var part in parts)
         {
             text.Inlines!.Add(new Run(part.Text) { Background = part.Changed ? highlight : null });
         }
-
-        return text;
     }
 
     private static Color ThemeColor(string? value, string fallback) =>
@@ -214,7 +302,12 @@ public partial class PreviewWindow : Window
     {
         if (_session is not null)
         {
-            PluginApp.Response = _session.Apply(_rows.Where(row => row.Checked).SelectMany(row => row.Suggestions));
+            var selectedRows = _rows.Where(row => row.Checked).ToList();
+            var editedParagraphs = selectedRows.Where(row => row.EditedText is not null)
+                .ToDictionary(row => row.ParagraphIndex, row => row.EditedText!);
+            PluginApp.Response = _session.Apply(
+                selectedRows.SelectMany(row => row.Suggestions),
+                editedParagraphs);
             Close();
         }
     }
@@ -222,14 +315,27 @@ public partial class PreviewWindow : Window
     private void OnCancel(object? sender, RoutedEventArgs e) => Close();
 }
 
-internal sealed class SuggestionRow(int cueIndex, string original, Suggestion[] suggestions, Action selectionChanged)
+internal sealed class SuggestionRow(
+    int cueIndex,
+    string original,
+    Suggestion[] suggestions,
+    string subtitleFormat,
+    Action selectionChanged)
     : ObservableObject
 {
+    private static readonly Regex SubtitleLineBreakPattern = new(
+        @"\r\n|[\r\n]|\\[Nn]|<br\s*/?\s*>",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private readonly string _lineBreakToken = GetLineBreakToken(original, subtitleFormat);
     private bool _checked;
 
     internal IReadOnlyList<Suggestion> Suggestions { get; } = suggestions;
     internal CueDiff Diff { get; } = CueDiff.Create(original, suggestions);
     internal string Cue => (cueIndex + 1).ToString();
+    internal int ParagraphIndex => cueIndex;
+    internal string SuggestedText { get; } = ApplySuggestions(original, suggestions);
+    internal string EditorText => SubtitleLineBreakPattern.Replace(SuggestedText, "\n");
+    internal string? EditedText { get; private set; }
 
     internal string Kind => suggestions.Select(item => item.Candidate.Kind).Distinct().Count() > 1
         ? "맞춤법, 띄어쓰기"
@@ -245,5 +351,40 @@ internal sealed class SuggestionRow(int cueIndex, string original, Suggestion[] 
                 selectionChanged();
             }
         }
+    }
+
+    internal void SetEditedText(string editorText)
+    {
+        var normalized = editorText.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        EditedText = normalized.Replace("\n", _lineBreakToken, StringComparison.Ordinal);
+    }
+
+    private static string ApplySuggestions(string original, IReadOnlyList<Suggestion> suggestions)
+    {
+        foreach (var suggestion in suggestions.OrderByDescending(item => item.Source.Range.Start))
+        {
+            var range = suggestion.Source.Range;
+            if (range.Start < 0 || range.Length < 0 || range.End > original.Length)
+            {
+                throw new InvalidDataException("맞춤법 제안의 원문 범위를 벗어났습니다.");
+            }
+
+            original = original.Remove(range.Start, range.Length).Insert(range.Start, suggestion.Candidate.Replacement);
+        }
+
+        return original;
+    }
+
+    private static string GetLineBreakToken(string original, string subtitleFormat)
+    {
+        var match = SubtitleLineBreakPattern.Match(original);
+        if (match.Success)
+        {
+            return match.Value;
+        }
+
+        return subtitleFormat.Contains("Sub Station Alpha", StringComparison.OrdinalIgnoreCase)
+            ? @"\N"
+            : Environment.NewLine;
     }
 }

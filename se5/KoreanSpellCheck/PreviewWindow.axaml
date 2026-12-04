@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="SubtitleEdit.Plugins.KoreanSpellCheck.PreviewWindow"
-Title="맞춤법 검사"
+Title="한국어 맞춤법 검사"
         Width="1100" Height="650" MinWidth="720" MinHeight="420"
         WindowStartupLocation="CenterScreen">
     <Window.Styles>
@@ -45,10 +45,12 @@ Title="맞춤법 검사"
     </Window.Styles>
 
     <Grid Margin="20" RowDefinitions="Auto,*,Auto">
-        <Grid Margin="0,0,0,16" ColumnDefinitions="*,Auto">
-            <TextBlock Text="맞춤법 검사" FontSize="21" FontWeight="SemiBold"
-                       VerticalAlignment="Center" />
-            <StackPanel Grid.Column="1" HorizontalAlignment="Right" Spacing="2">
+        <Grid Margin="0,0,0,16" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+            <TextBlock Text="한국어 맞춤법 검사" FontSize="21" FontWeight="SemiBold" />
+            <TextBlock Grid.Row="1" x:Name="Status" Text="Kiwi 모델을 불러오는 중…" FontSize="13"
+                       Opacity="0.72" TextWrapping="Wrap" Margin="0,4,0,0" />
+            <StackPanel Grid.Column="1" Grid.RowSpan="2" HorizontalAlignment="Right"
+                        VerticalAlignment="Center" Spacing="2">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="0">
                     <TextBlock Text="Kiwi Lib (" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
                                VerticalAlignment="Center" />
@@ -109,15 +111,16 @@ Title="맞춤법 검사"
 
         <Border Grid.Row="2" BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="0,1,0,0"
                 Margin="0,14,0,0" Padding="0,12,0,0">
-            <Grid ColumnDefinitions="*,Auto,Auto">
-                <StackPanel VerticalAlignment="Center" Spacing="2">
-                    <TextBlock x:Name="Status" Text="Kiwi 모델을 불러오는 중…" FontSize="12"
-                               Opacity="0.72" TextWrapping="Wrap" />
-                    <TextBlock x:Name="CheckedCount" FontWeight="SemiBold" />
-                </StackPanel>
-                <Button Grid.Column="1" Content="취소" Margin="0,0,8,0" IsCancel="True" Click="OnCancel" />
-                <Button Grid.Column="2" x:Name="Apply" Classes="accent" Content="선택 적용"
-                        IsEnabled="False" Click="OnApply" />
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" RowDefinitions="Auto,Auto">
+                <TextBlock Grid.ColumnSpan="4" Margin="0,0,0,8"
+                           Text="수정안 텍스트를 더블 클릭하여 직접 수정할 수 있습니다."
+                           FontSize="12" Opacity="0.68" Foreground="{DynamicResource ReviewMuted}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="CheckedCount" FontWeight="SemiBold"
+                           VerticalAlignment="Center" Margin="0,0,16,0" />
+                <Button Grid.Row="1" Grid.Column="2" Content="취소" Margin="0,0,8,0"
+                        IsCancel="True" Click="OnCancel" />
+                <Button Grid.Row="1" Grid.Column="3" x:Name="Apply" Classes="accent" Content="선택 적용"
+                        IsDefault="True" IsEnabled="False" Click="OnApply" />
             </Grid>
         </Border>
     </Grid>
