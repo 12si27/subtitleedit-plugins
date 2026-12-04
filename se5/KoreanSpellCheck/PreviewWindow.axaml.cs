@@ -1,0 +1,410 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Controls.Templates;
+using Avalonia.Data;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Styling;
+using CommunityToolkit.Mvvm.ComponentModel;
+using System.Text.RegularExpressions;
+using SubtitleEdit.Plugins.Shared;
+
+namespace SubtitleEdit.Plugins.KoreanSpellCheck;
+
+public partial class PreviewWindow : Window
+{
+    private readonly PluginRequest _request;
+    private readonly UiStrings _strings;
+    private readonly IBrush _beforeHighlight;
+    private readonly IBrush _afterHighlight;
+    private CancellationTokenSource? _checkCancellation;
+    private SpellCheckSession? _session;
+    private List<SuggestionRow> _rows = new();
+    private bool _closed;
+
+    public PreviewWindow() : this(new PluginRequest()) { }
+
+    internal PreviewWindow(PluginRequest request)
+    {
+        _request = request;
+        _strings = UiStrings.For(request.UiLanguage);
+        InitializeComponent();
+
+        Title = _strings.Title;
+        Heading.Text = _strings.Title;
+        Status.Text = _strings.LoadingModel;
+        CreditPluginBy.Text = _strings.CreditPluginBy;
+        ColumnKind.Text = _strings.ColumnKind;
+        ColumnOriginal.Text = _strings.ColumnOriginal;
+        ColumnSuggestion.Text = _strings.ColumnSuggestion;
+        EditHint.Text = _strings.EditHint;
+        CancelButton.Content = _strings.Cancel;
+        Apply.Content = _strings.ApplySelected;
+        EmptyTitle.Text = _strings.NoSuggestionsTitle;
+        EmptyDescription.Text = _strings.NoSuggestionsDescription;
+        AutomationProperties.SetName(SelectAll, _strings.SelectAll);
+        AutomationProperties.SetName(Results, _strings.Suggestions);
+
+        var dark = PluginApp.ResolveThemeVariant(request) == ThemeVariant.Dark;
+        var theme = request.ThemeColors;
+        var background = ThemeColor(theme?.BackgroundColor, dark ? "#212121" : "#F5F5F5");
+        var foreground = ThemeColor(theme?.ForegroundColor, dark ? "#F0F0F0" : "#202020");
+        var accent = ThemeColor(theme?.AccentColor, dark ? "#3578C0" : "#2068B5");
+        Resources["ReviewSurface"] = new SolidColorBrush(Blend(background, dark ? Colors.Black : Colors.White, 0.4));
+        Resources["ReviewHeader"] = new SolidColorBrush(ThemeColor(theme?.BackgroundColorHeader, dark ? "#303030" : "#ECECEC"));
+        Resources["ReviewBorder"] = new SolidColorBrush(Blend(background, dark ? Colors.White : Colors.Black, 0.14));
+        Resources["ReviewHover"] = new SolidColorBrush(Blend(background, dark ? Colors.White : Colors.Black, 0.08));
+        Resources["ReviewSelected"] = new SolidColorBrush(Blend(background, accent, dark ? 0.6 : 0.23));
+        Resources["ReviewMuted"] = new SolidColorBrush(Blend(foreground, background, 0.38));
+        Resources["ReviewLink"] = new SolidColorBrush(Color.Parse(dark ? "#83B8F4" : "#2869A8"));
+        Resources["ReviewChip"] = new SolidColorBrush(Blend(background, accent, dark ? 0.32 : 0.12));
+        _beforeHighlight = new SolidColorBrush(Color.Parse(dark ? "#663B3D" : "#FFDEDD"));
+        _afterHighlight = new SolidColorBrush(Color.Parse(dark ? "#2D5A43" : "#D6F1DB"));
+
+        Results.ItemTemplate = new FuncDataTemplate<SuggestionRow>((row, _) => row is null ? null : BuildRow(row));
+    }
+
+    protected override async void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        this.BringToForeground();
+        using var cancellation = new CancellationTokenSource();
+        _checkCancellation = cancellation;
+        try
+        {
+            var session = new SpellCheckSession(_request, _strings);
+            _session = session;
+            if (session.SelectedCount == 0)
+            {
+                Status.Text = _strings.NoSubtitlesStatus;
+                EmptyTitle.Text = _strings.NoSubtitlesTitle;
+                EmptyDescription.Text = _strings.NoSubtitlesDescription;
+                EmptyState.IsVisible = true;
+                return;
+            }
+
+            var suggestions = await Task.Run(() => session.Check(cancellation.Token));
+            if (_closed)
+            {
+                return;
+            }
+
+            var paragraphs = _request.Subtitle.Paragraphs!;
+            _rows = suggestions.GroupBy(item => item.Source.ParagraphIndex)
+                .Select(group => new SuggestionRow(group.Key, paragraphs[group.Key].Text,
+                    group.OrderBy(item => item.Source.Range.Start).ToArray(), _request.Subtitle.Format,
+                    _strings, UpdateSelection))
+                .ToList();
+            Status.Text = _rows.Count == 0
+                ? _strings.Format(_strings.NoSuggestionsSummaryFormat, session.SelectedCount)
+                : _strings.Format(_strings.ResultsSummaryFormat, session.SelectedCount, _rows.Count);
+            Review.IsVisible = _rows.Count > 0;
+            EmptyState.IsVisible = _rows.Count == 0;
+            Results.ItemsSource = _rows;
+            UpdateSelection();
+        }
+        catch (OperationCanceledException) when (_closed)
+        {
+        }
+        catch (Exception exception)
+        {
+            if (!_closed)
+            {
+                Status.Text = exception.Message;
+                Review.IsVisible = false;
+                EmptyTitle.Text = _strings.ErrorTitle;
+                EmptyDescription.Text = exception.Message;
+                EmptyState.IsVisible = true;
+            }
+        }
+        finally
+        {
+            _checkCancellation = null;
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _closed = true;
+        _checkCancellation?.Cancel();
+        base.OnClosed(e);
+    }
+
+    private Border BuildRow(SuggestionRow row)
+    {
+        var check = new CheckBox
+        {
+            MinHeight = 0,
+            MinWidth = 0,
+            Padding = new Thickness(0),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        AutomationProperties.SetName(check, _strings.Format(_strings.ApplyRowAutomationFormat, row.Cue));
+        check.Bind(CheckBox.IsCheckedProperty, new Binding(nameof(SuggestionRow.Checked))
+        {
+            Source = row,
+            Mode = BindingMode.TwoWay,
+        });
+
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("44,64,116,*,*"), MinHeight = 48 };
+        grid.Children.Add(check);
+        AddCell(new TextBlock
+        {
+            Text = row.Cue,
+            Foreground = (IBrush)Resources["ReviewMuted"]!,
+        }, 1);
+
+        var kind = new Border
+        {
+            Background = (IBrush)Resources["ReviewChip"]!,
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(8, 3),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = row.Kind,
+                FontSize = 11,
+                TextWrapping = TextWrapping.Wrap,
+            },
+        };
+        Grid.SetColumn(kind, 2);
+        grid.Children.Add(kind);
+        AddCell(BuildDiffCell(row.Diff.Before, _beforeHighlight), 3);
+        var afterPreview = BuildDiffCell(row.Diff.After, _afterHighlight);
+        AddCell(afterPreview, 4);
+        var afterEditArea = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+            IsVisible = false,
+        };
+        var afterEditor = new TextBox
+        {
+            Text = row.EditorText,
+            AcceptsReturn = false,
+            TextWrapping = TextWrapping.Wrap,
+            MinHeight = 48,
+            Margin = new Thickness(10, 6, 4, 6),
+            Padding = new Thickness(6, 4),
+            FontSize = 13,
+            VerticalAlignment = VerticalAlignment.Top,
+            Background = (IBrush)Resources["ReviewSurface"]!,
+            BorderBrush = (IBrush)Resources["ReviewBorder"]!,
+            BorderThickness = new Thickness(1),
+        };
+        var commitEdit = new Button
+        {
+            Content = "✓",
+            Width = 30,
+            Height = 30,
+            MinWidth = 30,
+            MinHeight = 30,
+            Margin = new Thickness(0, 6, 10, 6),
+            Padding = new Thickness(0),
+            CornerRadius = new CornerRadius(4),
+            Background = (IBrush)Resources["ReviewHeader"]!,
+            BorderBrush = (IBrush)Resources["ReviewBorder"]!,
+            BorderThickness = new Thickness(1),
+            Foreground = (IBrush)Resources["ReviewLink"]!,
+            VerticalAlignment = VerticalAlignment.Top,
+        };
+        AutomationProperties.SetName(afterEditor, _strings.Format(_strings.EditRowAutomationFormat, row.Cue));
+        AutomationProperties.SetName(commitEdit, _strings.Format(_strings.CommitRowAutomationFormat, row.Cue));
+        afterEditor.TextChanged += (_, _) => row.SetEditedText(afterEditor.Text ?? string.Empty);
+        afterPreview.DoubleTapped += (_, _) =>
+        {
+            afterPreview.IsVisible = false;
+            afterEditArea.IsVisible = true;
+            afterEditor.Focus();
+            afterEditor.CaretIndex = afterEditor.Text?.Length ?? 0;
+        };
+        afterEditor.KeyDown += (_, args) =>
+        {
+            if (args.Key == Key.Enter)
+            {
+                args.Handled = true;
+                if ((args.KeyModifiers & KeyModifiers.Shift) == 0)
+                {
+                    CommitEdit();
+                }
+                else
+                {
+                    var selectionStart = afterEditor.SelectionStart;
+                    var selectionLength = afterEditor.SelectionEnd - selectionStart;
+                    afterEditor.Text = (afterEditor.Text ?? string.Empty)
+                        .Remove(selectionStart, selectionLength)
+                        .Insert(selectionStart, "\n");
+                    afterEditor.CaretIndex = selectionStart + 1;
+                }
+            }
+        };
+        commitEdit.Click += (_, _) => CommitEdit();
+        afterEditArea.Children.Add(afterEditor);
+        Grid.SetColumn(commitEdit, 1);
+        afterEditArea.Children.Add(commitEdit);
+        Grid.SetColumn(afterEditArea, 4);
+        grid.Children.Add(afterEditArea);
+
+        void CommitEdit()
+        {
+            row.SetEditedText(afterEditor.Text ?? string.Empty);
+            SetDiffCell(afterPreview, CueDiff.Create(row.EditedText!, Array.Empty<Suggestion>()).After, _afterHighlight);
+            afterEditArea.IsVisible = false;
+            afterPreview.IsVisible = true;
+        }
+
+        return new Border
+        {
+            BorderBrush = (IBrush)Resources["ReviewBorder"]!,
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Child = grid,
+        };
+
+        void AddCell(TextBlock cell, int column)
+        {
+            cell.Margin = new Thickness(10, 8);
+            cell.FontSize = 13;
+            cell.VerticalAlignment = column > 2 ? VerticalAlignment.Top : VerticalAlignment.Center;
+            Grid.SetColumn(cell, column);
+            grid.Children.Add(cell);
+        }
+    }
+
+    private static TextBlock BuildDiffCell(IReadOnlyList<DiffPart> parts, IBrush highlight)
+    {
+        var text = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        SetDiffCell(text, parts, highlight);
+        return text;
+    }
+
+    private static void SetDiffCell(TextBlock text, IReadOnlyList<DiffPart> parts, IBrush highlight)
+    {
+        text.Inlines!.Clear();
+        foreach (var part in parts)
+        {
+            text.Inlines!.Add(new Run(part.Text) { Background = part.Changed ? highlight : null });
+        }
+    }
+
+    private static Color ThemeColor(string? value, string fallback) =>
+        Color.TryParse(value, out var color) && color.A > 0 ? color : Color.Parse(fallback);
+
+    private static Color Blend(Color from, Color to, double amount) => Color.FromRgb(
+        (byte)Math.Round(from.R + (to.R - from.R) * amount),
+        (byte)Math.Round(from.G + (to.G - from.G) * amount),
+        (byte)Math.Round(from.B + (to.B - from.B) * amount));
+
+    private void UpdateSelection()
+    {
+        var count = _rows.Count(row => row.Checked);
+        CheckedCount.Text = _rows.Count == 0 ? string.Empty : _strings.Format(_strings.ApplyCountFormat, count);
+        Apply.IsEnabled = count > 0;
+        SelectAll.IsEnabled = _rows.Count > 0;
+        SelectAll.IsChecked = count == 0 ? false : count == _rows.Count ? true : null;
+    }
+
+    private void OnSelectAll(object? sender, RoutedEventArgs e)
+    {
+        var isChecked = _rows.Any(row => !row.Checked);
+        foreach (var row in _rows)
+        {
+            row.Checked = isChecked;
+        }
+    }
+
+    private void OnApply(object? sender, RoutedEventArgs e)
+    {
+        if (_session is not null)
+        {
+            var selectedRows = _rows.Where(row => row.Checked).ToList();
+            var editedParagraphs = selectedRows.Where(row => row.EditedText is not null)
+                .ToDictionary(row => row.ParagraphIndex, row => row.EditedText!);
+            PluginApp.Response = _session.Apply(
+                selectedRows.SelectMany(row => row.Suggestions),
+                editedParagraphs);
+            Close();
+        }
+    }
+
+    private void OnCancel(object? sender, RoutedEventArgs e) => Close();
+}
+
+internal sealed class SuggestionRow(
+    int cueIndex,
+    string original,
+    Suggestion[] suggestions,
+    string subtitleFormat,
+    UiStrings strings,
+    Action selectionChanged)
+    : ObservableObject
+{
+    private static readonly Regex SubtitleLineBreakPattern = new(
+        @"\r\n|[\r\n]|\\[Nn]|<br\s*/?\s*>",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private readonly string _lineBreakToken = GetLineBreakToken(original, subtitleFormat);
+    private bool _checked;
+
+    internal IReadOnlyList<Suggestion> Suggestions { get; } = suggestions;
+    internal CueDiff Diff { get; } = CueDiff.Create(original, suggestions);
+    internal string Cue => (cueIndex + 1).ToString();
+    internal int ParagraphIndex => cueIndex;
+    internal string SuggestedText { get; } = ApplySuggestions(original, suggestions, strings);
+    internal string EditorText => SubtitleLineBreakPattern.Replace(SuggestedText, "\n");
+    internal string? EditedText { get; private set; }
+
+    internal string Kind => suggestions.Select(item => item.Candidate.Kind).Distinct().Count() > 1
+        ? strings.BothKinds
+        : suggestions[0].Candidate.Kind == IssueKind.Spelling ? strings.SpellingKind : strings.SpacingKind;
+
+    public bool Checked
+    {
+        get => _checked;
+        set
+        {
+            if (SetProperty(ref _checked, value))
+            {
+                selectionChanged();
+            }
+        }
+    }
+
+    internal void SetEditedText(string editorText)
+    {
+        var normalized = editorText.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+        EditedText = normalized.Replace("\n", _lineBreakToken, StringComparison.Ordinal);
+    }
+
+    private static string ApplySuggestions(string original, IReadOnlyList<Suggestion> suggestions, UiStrings strings)
+    {
+        foreach (var suggestion in suggestions.OrderByDescending(item => item.Source.Range.Start))
+        {
+            var range = suggestion.Source.Range;
+            if (range.Start < 0 || range.Length < 0 || range.End > original.Length)
+            {
+                throw new InvalidDataException(strings.InvalidSuggestionRange);
+            }
+
+            original = original.Remove(range.Start, range.Length).Insert(range.Start, suggestion.Candidate.Replacement);
+        }
+
+        return original;
+    }
+
+    private static string GetLineBreakToken(string original, string subtitleFormat)
+    {
+        var match = SubtitleLineBreakPattern.Match(original);
+        if (match.Success)
+        {
+            return match.Value;
+        }
+
+        return subtitleFormat.Contains("Sub Station Alpha", StringComparison.OrdinalIgnoreCase)
+            ? @"\N"
+            : Environment.NewLine;
+    }
+}

@@ -1,0 +1,128 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="SubtitleEdit.Plugins.KoreanSpellCheck.PreviewWindow"
+Title="Korean Spell Check"
+        Width="1100" Height="650" MinWidth="720" MinHeight="420"
+        WindowStartupLocation="CenterScreen">
+    <Window.Styles>
+        <Style Selector="ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+        <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ReviewHover}" />
+        </Style>
+        <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ReviewSelected}" />
+        </Style>
+        <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ReviewSelected}" />
+        </Style>
+        <Style Selector="TextBlock.column-heading">
+            <Setter Property="Margin" Value="10,6" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Button">
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Padding" Value="16,5" />
+            <Setter Property="CornerRadius" Value="5" />
+        </Style>
+        <Style Selector="HyperlinkButton.credit-link">
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="{DynamicResource ReviewLink}" />
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="20" RowDefinitions="Auto,*,Auto">
+        <Grid Margin="0,0,0,16" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+            <TextBlock x:Name="Heading" Text="Korean Spell Check" FontSize="21" FontWeight="SemiBold" />
+            <TextBlock Grid.Row="1" x:Name="Status" Text="Loading Kiwi model…" FontSize="13"
+                       Opacity="0.72" TextWrapping="Wrap" Margin="0,4,0,0" />
+            <StackPanel Grid.Column="1" Grid.RowSpan="2" HorizontalAlignment="Right"
+                        VerticalAlignment="Center" Spacing="2">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="0">
+                    <TextBlock Text="Kiwi Lib (" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
+                               VerticalAlignment="Center" />
+                    <HyperlinkButton Classes="credit-link" NavigateUri="https://github.com/bab2min/Kiwi/blob/v0.24.1/LICENSE"
+                                     Content="Apache 2.0" />
+                    <TextBlock Text=")" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="0">
+                    <TextBlock x:Name="CreditPluginBy" Text="Plugin by 12si27 (" FontSize="12"
+                               Foreground="{DynamicResource ReviewMuted}"
+                               VerticalAlignment="Center" />
+                    <HyperlinkButton Classes="credit-link" NavigateUri="https://github.com/12si27/subtitleedit-plugins"
+                                     Content="@12si27" />
+                    <TextBlock Text=")" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Border x:Name="Review" Background="{DynamicResource ReviewSurface}"
+                    BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="1" CornerRadius="8"
+                    ClipToBounds="True" IsVisible="False">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Background="{DynamicResource ReviewHeader}" BorderBrush="{DynamicResource ReviewBorder}"
+                            BorderThickness="0,0,0,1">
+                        <Grid ColumnDefinitions="44,64,116,*,*" MinHeight="40" Margin="0,0,14,0">
+                            <CheckBox x:Name="SelectAll" IsThreeState="True" IsEnabled="False"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Click="OnSelectAll" />
+                            <TextBlock Classes="column-heading" Grid.Column="1" Text="#" />
+                            <TextBlock x:Name="ColumnKind" Classes="column-heading" Grid.Column="2" Text="Type" />
+                            <TextBlock x:Name="ColumnOriginal" Classes="column-heading" Grid.Column="3" Text="Original" />
+                            <TextBlock x:Name="ColumnSuggestion" Classes="column-heading" Grid.Column="4" Text="Suggestion" />
+                        </Grid>
+                    </Border>
+                    <ListBox Grid.Row="1" x:Name="Results"
+                             Background="{DynamicResource ReviewSurface}" BorderThickness="0" Padding="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Visible"
+                             ScrollViewer.AllowAutoHide="False" />
+                </Grid>
+            </Border>
+            <Border x:Name="EmptyState" Background="{DynamicResource ReviewSurface}"
+                    BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="1" CornerRadius="8"
+                    IsVisible="False">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="24">
+                    <TextBlock x:Name="EmptyTitle" Text="No suggestions found" FontSize="17" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" />
+                    <TextBlock x:Name="EmptyDescription"
+                               Text="Suggestions will appear here with the original text for comparison."
+                               Opacity="0.72" TextWrapping="Wrap" TextAlignment="Center"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="2" BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="0,1,0,0"
+                Margin="0,14,0,0" Padding="0,12,0,0">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Top">
+                    <TextBlock x:Name="EditHint" Text="Double-click suggestion text to edit it."
+                               FontSize="12" Opacity="0.68" Foreground="{DynamicResource ReviewMuted}" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" x:Name="CheckedCount" FontWeight="SemiBold"
+                           VerticalAlignment="Center" Margin="0,0,16,0" />
+                <Button Grid.Column="2" x:Name="CancelButton" Content="Cancel" Margin="0,0,8,0"
+                        IsCancel="True" Click="OnCancel" />
+                <Button Grid.Column="3" x:Name="Apply" Classes="accent" Content="Apply selected"
+                        IsDefault="True" IsEnabled="False" Click="OnApply" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,93 @@
+using SubtitleEdit.Plugins.Shared;
+
+namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
+
+public sealed class KiwiIntegrationTests
+{
+    [KiwiFact]
+    public void ChecksKoreanWithThePinnedNativeLibraryAndModel()
+    {
+        (string Original, string Expected, string[] Rules)[] fixtures =
+        [
+            ("그떄 그시절", "그때 그 시절", ["kiwi.basic-typo", "kiwi.spacing"]),
+            ("그때 그 시절", "그때 그 시절", []),
+            ("되요. 책를 읽었어", "되요. 책를 읽었어", []),
+            ("오랫만이야!", "오랜만이야!", ["kiwi.basic-typo"]),
+            ("오랜만이야!", "오랜만이야!", []),
+            ("며칠이야?", "며칠이야?", []),
+            ("몇일이야?", "몇일이야?", []),
+            ("진짜아 고마워!", "진짜아 고마워!", []),
+            ("신촌에서 박하랑 만났어.", "신촌에서 박하랑 만났어.", []),
+            ("북쪽 숲을 통과하면 도넛 궁전으로 가는길이있습니다.",
+                "북쪽 숲을 통과하면 도넛 궁전으로 가는 길이 있습니다.", ["kiwi.spacing", "kiwi.spacing"]),
+            ("😀 <i>그떄 그시절</i>\r\n오랫만이야!", "😀 <i>그때 그 시절</i>\r\n오랜만이야!",
+                ["kiwi.basic-typo", "kiwi.spacing", "kiwi.basic-typo"]),
+            ("<i>그</i>떄", "<i>그</i>떄", []),
+            (@"{\i1}그시절{\i0}\N오랫만이야!", @"{\i1}그 시절{\i0}\N오랜만이야!",
+                ["kiwi.spacing", "kiwi.basic-typo"]),
+            (@"{\p1}m 0 0 l 10 10{\p0}\N오랫만이야!", @"{\p1}m 0 0 l 10 10{\p0}\N오랫만이야!", []),
+            ("다 됬어.", "다 됬어.", []),
+            ("됐어", "됐어", []),
+            ("됐다", "됐다", []),
+            ("그시절", "그시절", []), // Outside the selection.
+        ];
+
+        var request = new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = fixtures.Select(cue => new PluginParagraph { Text = cue.Original }).ToList(),
+            },
+            SelectedIndices = Enumerable.Range(0, fixtures.Length - 1).ToList(),
+        };
+
+        var session = new SpellCheckSession(request);
+        var suggestions = session.Check(default);
+        var response = session.Apply(suggestions);
+        for (var index = 0; index < fixtures.Length; index++)
+        {
+            var (original, expected, rules) = fixtures[index];
+            Assert.Equal(rules, suggestions.Where(item => item.Source.ParagraphIndex == index)
+                .Select(item => item.Candidate.RuleId));
+            Assert.Equal(expected, response.Subtitle?.Paragraphs?[index].Text ?? original);
+        }
+    }
+
+    [KiwiFact]
+    public void ChecksAllLinesWhenSubtitleEditSendsEmptySelection()
+    {
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            SelectedIndices = [],
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs =
+                [
+                    new PluginParagraph { Text = "오랫만이야!" },
+                    new PluginParagraph { Text = "그시절" },
+                    new PluginParagraph { Text = "오랫만이야!", IsComment = true },
+                ],
+            },
+        });
+
+        var suggestions = session.Check(default);
+        Assert.Equal(new[] { 0, 1 }, suggestions.Select(item => item.Source.ParagraphIndex));
+
+        var response = session.Apply([suggestions[1]]);
+        Assert.Equal(PluginStatus.Ok, response.Status);
+        Assert.Equal(new[] { "오랫만이야!", "그 시절", "오랫만이야!" },
+            response.Subtitle!.Paragraphs!.Select(paragraph => paragraph.Text));
+    }
+
+    private sealed class KiwiFactAttribute : FactAttribute
+    {
+        public KiwiFactAttribute()
+        {
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(Kiwi.LibraryVariable)) ||
+                string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(Kiwi.ModelVariable)))
+            {
+                Skip = "Set the local Kiwi library and model paths to run the native integration test.";
+            }
+        }
+    }
+}
