@@ -15,12 +15,116 @@ on:
       - 'se5/Plugin-Shared/**'
       - '.github/workflows/korean-spell-check.yml'
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Publish a GitHub release. Bumps the minor in plugin.json unless a version is specified.'
+        type: boolean
+        default: false
+      version:
+        description: 'Optional explicit version (e.g. 0.1.0 for the first release).'
+        required: false
+        type: string
+
+# Serialize releases; ordinary CI runs remain independent.
+concurrency:
+  group: korean-spell-check-${{ github.event_name == 'workflow_dispatch' && inputs.release && 'release' || github.run_id }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.set.outputs.version }}
+      tag: ${{ steps.set.outputs.tag }}
+      ref: ${{ steps.set.outputs.ref }}
+      release: ${{ steps.set.outputs.release }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.release && github.ref_name || github.sha }}
+          persist-credentials: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
+
+      - name: Resolve version (and bump on release)
+        id: set
+        env:
+          RELEASE_REQUESTED: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          manifest=se5/KoreanSpellCheck/plugin.json
+          current=$(jq -r .version "$manifest")
+          version="$current"
+          ref=$(git rev-parse HEAD)
+          tag=""
+          release_flag=false
+
+          if [ "$RELEASE_REQUESTED" = true ]; then
+            if [ "$GITHUB_REF" != refs/heads/main ]; then
+              echo "::error::Releases must be dispatched from main."
+              exit 1
+            fi
+
+            if [ -n "$REQUESTED_VERSION" ]; then
+              version="$REQUESTED_VERSION"
+            else
+              IFS=. read -r major minor patch <<< "$current"
+              version="$major.$((minor + 1)).0"
+            fi
+
+            if [[ ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+              echo "::error::Version must be major.minor.patch (e.g. 0.1.0)."
+              exit 1
+            fi
+
+            # Match the other SE5 release tags for minor releases; keep patch
+            # numbers for explicit patch releases so their tags are distinct.
+            tag="se5-korean-spell-check-v${version%.0}"
+            existing_tag=$(git ls-remote --tags origin "refs/tags/$tag")
+            if [ -n "$existing_tag" ]; then
+              echo "::error::Release tag $tag already exists."
+              exit 1
+            fi
+
+            # Allow publishing the manifest's current version (initial release
+            # or retry after a failed build) without an empty commit.
+            if [ "$version" != "$current" ]; then
+              tmp=$(mktemp)
+              jq --arg v "$version" '.version = $v' "$manifest" > "$tmp"
+              mv "$tmp" "$manifest"
+
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add "$manifest"
+              git commit -m "Bump KoreanSpellCheck to $version [skip ci]"
+
+              attempts=0
+              while ! git push origin HEAD:main; do
+                attempts=$((attempts + 1))
+                if [ "$attempts" -ge 5 ]; then
+                  echo "::error::Could not push the version bump."
+                  exit 1
+                fi
+                git pull --rebase --no-edit origin main
+              done
+              ref=$(git rev-parse HEAD)
+            fi
+
+            release_flag=true
+          fi
+
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "release=$release_flag" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: prepare
     name: Test with Kiwi (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -40,6 +144,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
         with:
+          ref: ${{ needs.prepare.outputs.ref }}
           persist-credentials: false
 
       - name: Setup .NET
@@ -64,7 +169,7 @@ jobs:
 
   build:
     name: Build (${{ matrix.rid }})
-    needs: test
+    needs: [prepare, test]
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -91,6 +196,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
         with:
+          ref: ${{ needs.prepare.outputs.ref }}
           persist-credentials: false
 
       - name: Setup .NET
@@ -146,3 +252,38 @@ jobs:
           path: KoreanSpellCheck-${{ matrix.rid }}.zip
           if-no-files-found: error
           compression-level: 0
+
+  release:
+    name: Publish GitHub Release
+    needs: [prepare, build]
+    if: needs.prepare.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all zips
+        uses: actions/download-artifact@v7
+        with:
+          path: dist
+          pattern: KoreanSpellCheck-*
+          merge-multiple: true
+
+      - name: Create release and upload zips
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+          RELEASE_REF: ${{ needs.prepare.outputs.ref }}
+        run: |
+          set -euo pipefail
+          files=()
+          for rid in win-x64 linux-x64 osx-x64 osx-arm64; do
+            file="dist/KoreanSpellCheck-$rid.zip"
+            test -s "$file"
+            files+=("$file")
+          done
+          gh release create "$RELEASE_TAG" "${files[@]}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$RELEASE_REF" \
+            --title "KoreanSpellCheck v$RELEASE_VERSION" \
+            --notes "Self-contained Korean Spell Check plugin builds for Windows x64, Linux x64, Intel Mac and Apple Silicon, including Kiwi and its model."

@@ -30,3 +30,17 @@ bash se5/KoreanSpellCheck/prepare-kiwi.sh linux-x64 /tmp/KoreanSpellCheck/kiwi-0
 ```
 
 Kiwi’s license and third-party notices are included in [`kiwi-licenses`](kiwi-licenses/) and copied into the ZIP.
+
+## Release (maintainers)
+
+After merging into the upstream `main`, run **Build Korean Spell Check (SE5)** from the
+Actions tab with `release: true`. Leave `version` blank to bump the minor version, or
+specify the current manifest version (e.g. `0.1.0` for the first release or a retry).
+The workflow tests and builds the resolved commit, then attaches all four platform ZIPs
+to the GitHub release (e.g. `se5-korean-spell-check-v0.1`).
+
+Once the release exists, add or update the Korean Spell Check entry in
+[`se5-plugins.json`](../../se5-plugins.json) with the matching manifest version and
+release date, and the four release asset URLs keyed by `win-x64`, `linux-x64`,
+`osx-x64` and `osx-arm64`. This makes the release installable via Subtitle Edit's
+online plugin manager. Keep the index unchanged until the release assets are available.
