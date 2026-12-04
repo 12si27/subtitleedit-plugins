@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="SubtitleEdit.Plugins.KoreanSpellCheck.PreviewWindow"
-Title="한국어 맞춤법 검사"
+Title="Korean Spell Check"
         Width="1100" Height="650" MinWidth="720" MinHeight="420"
         WindowStartupLocation="CenterScreen">
     <Window.Styles>
@@ -46,8 +46,8 @@ Title="한국어 맞춤법 검사"
 
     <Grid Margin="20" RowDefinitions="Auto,*,Auto">
         <Grid Margin="0,0,0,16" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-            <TextBlock Text="한국어 맞춤법 검사" FontSize="21" FontWeight="SemiBold" />
-            <TextBlock Grid.Row="1" x:Name="Status" Text="Kiwi 모델을 불러오는 중…" FontSize="13"
+            <TextBlock x:Name="Heading" Text="Korean Spell Check" FontSize="21" FontWeight="SemiBold" />
+            <TextBlock Grid.Row="1" x:Name="Status" Text="Loading Kiwi model…" FontSize="13"
                        Opacity="0.72" TextWrapping="Wrap" Margin="0,4,0,0" />
             <StackPanel Grid.Column="1" Grid.RowSpan="2" HorizontalAlignment="Right"
                         VerticalAlignment="Center" Spacing="2">
@@ -60,7 +60,8 @@ Title="한국어 맞춤법 검사"
                                VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="0">
-                    <TextBlock Text="Plugin by 12시27분 (" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
+                    <TextBlock x:Name="CreditPluginBy" Text="Plugin by 12si27 (" FontSize="12"
+                               Foreground="{DynamicResource ReviewMuted}"
                                VerticalAlignment="Center" />
                     <HyperlinkButton Classes="credit-link" NavigateUri="https://github.com/12si27/subtitleedit-plugins"
                                      Content="@12si27" />
@@ -78,17 +79,16 @@ Title="한국어 맞춤법 검사"
                     <Border Background="{DynamicResource ReviewHeader}" BorderBrush="{DynamicResource ReviewBorder}"
                             BorderThickness="0,0,0,1">
                         <Grid ColumnDefinitions="44,64,116,*,*" MinHeight="40" Margin="0,0,14,0">
-                            <CheckBox x:Name="SelectAll" AutomationProperties.Name="모든 수정 제안 선택"
-                                      IsThreeState="True" IsEnabled="False"
+                            <CheckBox x:Name="SelectAll" IsThreeState="True" IsEnabled="False"
                                       HorizontalAlignment="Center" VerticalAlignment="Center"
                                       Click="OnSelectAll" />
                             <TextBlock Classes="column-heading" Grid.Column="1" Text="#" />
-                            <TextBlock Classes="column-heading" Grid.Column="2" Text="종류" />
-                            <TextBlock Classes="column-heading" Grid.Column="3" Text="원문" />
-                            <TextBlock Classes="column-heading" Grid.Column="4" Text="수정안" />
+                            <TextBlock x:Name="ColumnKind" Classes="column-heading" Grid.Column="2" Text="Type" />
+                            <TextBlock x:Name="ColumnOriginal" Classes="column-heading" Grid.Column="3" Text="Original" />
+                            <TextBlock x:Name="ColumnSuggestion" Classes="column-heading" Grid.Column="4" Text="Suggestion" />
                         </Grid>
                     </Border>
-                    <ListBox Grid.Row="1" x:Name="Results" AutomationProperties.Name="수정 제안"
+                    <ListBox Grid.Row="1" x:Name="Results"
                              Background="{DynamicResource ReviewSurface}" BorderThickness="0" Padding="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Visible"
@@ -99,10 +99,10 @@ Title="한국어 맞춤법 검사"
                     BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="1" CornerRadius="8"
                     IsVisible="False">
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="24">
-                    <TextBlock x:Name="EmptyTitle" Text="수정 제안이 없습니다" FontSize="17" FontWeight="SemiBold"
+                    <TextBlock x:Name="EmptyTitle" Text="No suggestions found" FontSize="17" FontWeight="SemiBold"
                                HorizontalAlignment="Center" />
                     <TextBlock x:Name="EmptyDescription"
-                               Text="검사 결과가 있으면 이곳에서 원문과 수정안을 비교할 수 있습니다."
+                               Text="Suggestions will appear here with the original text for comparison."
                                Opacity="0.72" TextWrapping="Wrap" TextAlignment="Center"
                                HorizontalAlignment="Center" />
                 </StackPanel>
@@ -111,15 +111,16 @@ Title="한국어 맞춤법 검사"
 
         <Border Grid.Row="2" BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="0,1,0,0"
                 Margin="0,14,0,0" Padding="0,12,0,0">
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto" RowDefinitions="Auto,Auto">
-                <TextBlock Grid.ColumnSpan="4" Margin="0,0,0,8"
-                           Text="수정안 텍스트를 더블 클릭하여 직접 수정할 수 있습니다."
-                           FontSize="12" Opacity="0.68" Foreground="{DynamicResource ReviewMuted}" />
-                <TextBlock Grid.Row="1" Grid.Column="1" x:Name="CheckedCount" FontWeight="SemiBold"
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Top">
+                    <TextBlock x:Name="EditHint" Text="Double-click suggestion text to edit it."
+                               FontSize="12" Opacity="0.68" Foreground="{DynamicResource ReviewMuted}" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" x:Name="CheckedCount" FontWeight="SemiBold"
                            VerticalAlignment="Center" Margin="0,0,16,0" />
-                <Button Grid.Row="1" Grid.Column="2" Content="취소" Margin="0,0,8,0"
+                <Button Grid.Column="2" x:Name="CancelButton" Content="Cancel" Margin="0,0,8,0"
                         IsCancel="True" Click="OnCancel" />
-                <Button Grid.Row="1" Grid.Column="3" x:Name="Apply" Classes="accent" Content="선택 적용"
+                <Button Grid.Column="3" x:Name="Apply" Classes="accent" Content="Apply selected"
                         IsDefault="True" IsEnabled="False" Click="OnApply" />
             </Grid>
         </Border>

@@ -25,6 +25,8 @@ internal sealed class Kiwi : IDisposable
         ("typo.dict", "AA15E48FCD32886441FC1FF9719A3109D3192E91D4B67EFBD64260610D68322D"),
     ];
 
+    private static UiStrings _resolverStrings = UiStrings.For(null);
+    private readonly UiStrings _strings;
     private nint _handle;
     private nint _typos;
 
@@ -42,28 +44,32 @@ internal sealed class Kiwi : IDisposable
             var path = GetAssetPath(LibraryVariable, libraryName);
             if (!File.Exists(path))
             {
-                throw new FileNotFoundException($"Kiwi {Version} 라이브러리를 찾을 수 없습니다. {LibraryVariable}에 파일 경로를 지정하세요.", path);
+                throw new FileNotFoundException(
+                    _resolverStrings.Format(_resolverStrings.MissingLibraryFormat, Version, LibraryVariable), path);
             }
 
             return NativeLibrary.Load(path);
         });
     }
 
-    internal Kiwi()
+    internal Kiwi(UiStrings strings)
     {
+        _strings = strings;
+        _resolverStrings = strings;
+
         var architecture = RuntimeInformation.ProcessArchitecture;
         var supported = OperatingSystem.IsMacOS()
             ? architecture is Architecture.Arm64 or Architecture.X64
             : architecture == Architecture.X64 && (OperatingSystem.IsLinux() || OperatingSystem.IsWindows());
         if (!supported)
         {
-            throw new NotSupportedException("Kiwi 연동은 Linux·Windows x64와 macOS arm64·x64를 지원합니다.");
+            throw new NotSupportedException(_strings.UnsupportedPlatform);
         }
 
         var version = Marshal.PtrToStringUTF8(Native.kiwi_version());
         if (version != Version)
         {
-            throw new InvalidDataException($"Kiwi {Version}이 필요합니다. 현재 라이브러리 버전은 {version}입니다.");
+            throw new InvalidDataException(_strings.Format(_strings.LibraryVersionMismatchFormat, Version, version ?? string.Empty));
         }
 
         var model = GetAssetPath(ModelVariable, Path.Combine("models", "cong", "base"));
@@ -72,13 +78,14 @@ internal sealed class Kiwi : IDisposable
             var path = Path.Combine(model, name);
             if (!File.Exists(path))
             {
-                throw new FileNotFoundException($"Kiwi {Version} base 모델의 {name} 파일이 없습니다. {ModelVariable}에 모델 폴더를 지정하세요.", path);
+                throw new FileNotFoundException(
+                    _strings.Format(_strings.MissingModelFormat, Version, name, ModelVariable), path);
             }
 
             using var file = File.OpenRead(path);
             if (Convert.ToHexString(SHA256.HashData(file)) != hash)
             {
-                throw new InvalidDataException($"Kiwi {Version} base 모델과 일치하지 않는 파일입니다. ({name})");
+                throw new InvalidDataException(_strings.Format(_strings.ModelHashMismatchFormat, Version, name));
             }
         }
 
@@ -165,10 +172,12 @@ internal sealed class Kiwi : IDisposable
         Path.GetFullPath(Environment.GetEnvironmentVariable(variable) is { Length: > 0 } path
             ? path : Path.Combine(AppContext.BaseDirectory, "kiwi-" + Version, relativePath));
 
-    private static nint RequireHandle(nint handle) => handle != 0 ? handle : throw NativeError();
+    private nint RequireHandle(nint handle) => handle != 0 ? handle : throw NativeError();
 
-    private static InvalidOperationException NativeError() =>
-        new($"Kiwi 검사 오류 · {Marshal.PtrToStringUTF8(Native.kiwi_error()) ?? "오류 정보 없음"}");
+    private InvalidOperationException NativeError() =>
+        new(_strings.Format(
+            _strings.NativeErrorFormat,
+            Marshal.PtrToStringUTF8(Native.kiwi_error()) ?? _strings.UnknownNativeError));
 
     // kiwi_analyze_option_t is passed by value. Keep the v0.24.1 field order and native alignment.
     [StructLayout(LayoutKind.Sequential)]

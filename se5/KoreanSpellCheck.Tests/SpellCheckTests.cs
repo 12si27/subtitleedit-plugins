@@ -4,6 +4,27 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 
 public sealed class SpellCheckTests
 {
+    [Theory]
+    [InlineData("Korean")]
+    [InlineData("ko")]
+    [InlineData("ko-KR")]
+    [InlineData("ko_KR")]
+    [InlineData("한국어")]
+    public void SelectsKoreanStringsForKoreanLanguageNames(string language)
+    {
+        var strings = UiStrings.For(language);
+
+        Assert.Equal("맞춤법 검사", strings.Title);
+        Assert.Equal("취소", strings.Cancel);
+    }
+
+    [Fact]
+    public void DefaultsToEnglishForOtherOrMissingLanguages()
+    {
+        Assert.Equal("Korean Spell Check", UiStrings.For("en-US").Title);
+        Assert.Equal("Korean Spell Check", UiStrings.For(null).Title);
+    }
+
     [Fact]
     public void NotifiesBoundCheckboxesWhenCheckedStateChanges()
     {
@@ -13,7 +34,8 @@ public sealed class SpellCheckTests
             new Candidate("test", IssueKind.Spelling, new TextRange(0, 1), "y"),
             new SourceRange(0, new TextRange(0, 1)),
             "x");
-        var row = new SuggestionRow(0, "x", [suggestion], "SubRip", () => selectionChanges++);
+        var row = new SuggestionRow(0, "x", [suggestion], "SubRip", UiStrings.For("Korean"),
+            () => selectionChanges++);
         row.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
 
         row.Checked = true;
@@ -29,7 +51,8 @@ public sealed class SpellCheckTests
     {
         var original = @"{\i1}그떄{\i0}\N다음 줄";
         var suggestion = CreateSuggestion(0, new TextRange(5, 2), "그떄", "그때");
-        var row = new SuggestionRow(0, original, [suggestion], "Advanced Sub Station Alpha", () => { });
+        var row = new SuggestionRow(0, original, [suggestion], "Advanced Sub Station Alpha",
+            UiStrings.For("Korean"), () => { });
 
         Assert.Equal(@"{\i1}그때{\i0}\N다음 줄", row.SuggestedText);
         Assert.Equal("{\\i1}그때{\\i0}\n다음 줄", row.EditorText);

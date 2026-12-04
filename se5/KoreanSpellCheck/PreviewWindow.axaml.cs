@@ -18,6 +18,7 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck;
 public partial class PreviewWindow : Window
 {
     private readonly PluginRequest _request;
+    private readonly UiStrings _strings;
     private readonly IBrush _beforeHighlight;
     private readonly IBrush _afterHighlight;
     private CancellationTokenSource? _checkCancellation;
@@ -30,7 +31,23 @@ public partial class PreviewWindow : Window
     internal PreviewWindow(PluginRequest request)
     {
         _request = request;
+        _strings = UiStrings.For(request.UiLanguage);
         InitializeComponent();
+
+        Title = _strings.Title;
+        Heading.Text = _strings.Title;
+        Status.Text = _strings.LoadingModel;
+        CreditPluginBy.Text = _strings.CreditPluginBy;
+        ColumnKind.Text = _strings.ColumnKind;
+        ColumnOriginal.Text = _strings.ColumnOriginal;
+        ColumnSuggestion.Text = _strings.ColumnSuggestion;
+        EditHint.Text = _strings.EditHint;
+        CancelButton.Content = _strings.Cancel;
+        Apply.Content = _strings.ApplySelected;
+        EmptyTitle.Text = _strings.NoSuggestionsTitle;
+        EmptyDescription.Text = _strings.NoSuggestionsDescription;
+        AutomationProperties.SetName(SelectAll, _strings.SelectAll);
+        AutomationProperties.SetName(Results, _strings.Suggestions);
 
         var dark = PluginApp.ResolveThemeVariant(request) == ThemeVariant.Dark;
         var theme = request.ThemeColors;
@@ -59,13 +76,13 @@ public partial class PreviewWindow : Window
         _checkCancellation = cancellation;
         try
         {
-            var session = new SpellCheckSession(_request);
+            var session = new SpellCheckSession(_request, _strings);
             _session = session;
             if (session.SelectedCount == 0)
             {
-                Status.Text = "검사할 자막이 없습니다.";
-                EmptyTitle.Text = "검사할 자막이 없습니다";
-                EmptyDescription.Text = "자막을 선택한 뒤 다시 실행해 주세요.";
+                Status.Text = _strings.NoSubtitlesStatus;
+                EmptyTitle.Text = _strings.NoSubtitlesTitle;
+                EmptyDescription.Text = _strings.NoSubtitlesDescription;
                 EmptyState.IsVisible = true;
                 return;
             }
@@ -79,10 +96,12 @@ public partial class PreviewWindow : Window
             var paragraphs = _request.Subtitle.Paragraphs!;
             _rows = suggestions.GroupBy(item => item.Source.ParagraphIndex)
                 .Select(group => new SuggestionRow(group.Key, paragraphs[group.Key].Text,
-                    group.OrderBy(item => item.Source.Range.Start).ToArray(), _request.Subtitle.Format, UpdateSelection))
+                    group.OrderBy(item => item.Source.Range.Start).ToArray(), _request.Subtitle.Format,
+                    _strings, UpdateSelection))
                 .ToList();
-            Status.Text = _rows.Count == 0 ? $"검사한 자막 {session.SelectedCount}개에서 수정 제안을 찾지 못했습니다."
-                : $"검사한 자막 {session.SelectedCount}개 · 제안이 있는 자막 {_rows.Count}개";
+            Status.Text = _rows.Count == 0
+                ? _strings.Format(_strings.NoSuggestionsSummaryFormat, session.SelectedCount)
+                : _strings.Format(_strings.ResultsSummaryFormat, session.SelectedCount, _rows.Count);
             Review.IsVisible = _rows.Count > 0;
             EmptyState.IsVisible = _rows.Count == 0;
             Results.ItemsSource = _rows;
@@ -97,7 +116,7 @@ public partial class PreviewWindow : Window
             {
                 Status.Text = exception.Message;
                 Review.IsVisible = false;
-                EmptyTitle.Text = "검사 중 문제가 발생했습니다";
+                EmptyTitle.Text = _strings.ErrorTitle;
                 EmptyDescription.Text = exception.Message;
                 EmptyState.IsVisible = true;
             }
@@ -125,7 +144,7 @@ public partial class PreviewWindow : Window
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        AutomationProperties.SetName(check, $"{row.Cue}번 자막 수정 적용");
+        AutomationProperties.SetName(check, _strings.Format(_strings.ApplyRowAutomationFormat, row.Cue));
         check.Bind(CheckBox.IsCheckedProperty, new Binding(nameof(SuggestionRow.Checked))
         {
             Source = row,
@@ -194,8 +213,8 @@ public partial class PreviewWindow : Window
             Foreground = (IBrush)Resources["ReviewLink"]!,
             VerticalAlignment = VerticalAlignment.Top,
         };
-        AutomationProperties.SetName(afterEditor, $"{row.Cue}번 자막 수정안 편집");
-        AutomationProperties.SetName(commitEdit, $"{row.Cue}번 자막 수정안 편집 적용");
+        AutomationProperties.SetName(afterEditor, _strings.Format(_strings.EditRowAutomationFormat, row.Cue));
+        AutomationProperties.SetName(commitEdit, _strings.Format(_strings.CommitRowAutomationFormat, row.Cue));
         afterEditor.TextChanged += (_, _) => row.SetEditedText(afterEditor.Text ?? string.Empty);
         afterPreview.DoubleTapped += (_, _) =>
         {
@@ -283,7 +302,7 @@ public partial class PreviewWindow : Window
     private void UpdateSelection()
     {
         var count = _rows.Count(row => row.Checked);
-        CheckedCount.Text = _rows.Count == 0 ? string.Empty : $"적용할 자막 {count}개";
+        CheckedCount.Text = _rows.Count == 0 ? string.Empty : _strings.Format(_strings.ApplyCountFormat, count);
         Apply.IsEnabled = count > 0;
         SelectAll.IsEnabled = _rows.Count > 0;
         SelectAll.IsChecked = count == 0 ? false : count == _rows.Count ? true : null;
@@ -320,6 +339,7 @@ internal sealed class SuggestionRow(
     string original,
     Suggestion[] suggestions,
     string subtitleFormat,
+    UiStrings strings,
     Action selectionChanged)
     : ObservableObject
 {
@@ -333,13 +353,13 @@ internal sealed class SuggestionRow(
     internal CueDiff Diff { get; } = CueDiff.Create(original, suggestions);
     internal string Cue => (cueIndex + 1).ToString();
     internal int ParagraphIndex => cueIndex;
-    internal string SuggestedText { get; } = ApplySuggestions(original, suggestions);
+    internal string SuggestedText { get; } = ApplySuggestions(original, suggestions, strings);
     internal string EditorText => SubtitleLineBreakPattern.Replace(SuggestedText, "\n");
     internal string? EditedText { get; private set; }
 
     internal string Kind => suggestions.Select(item => item.Candidate.Kind).Distinct().Count() > 1
-        ? "맞춤법, 띄어쓰기"
-        : suggestions[0].Candidate.Kind == IssueKind.Spelling ? "맞춤법" : "띄어쓰기";
+        ? strings.BothKinds
+        : suggestions[0].Candidate.Kind == IssueKind.Spelling ? strings.SpellingKind : strings.SpacingKind;
 
     public bool Checked
     {
@@ -359,14 +379,14 @@ internal sealed class SuggestionRow(
         EditedText = normalized.Replace("\n", _lineBreakToken, StringComparison.Ordinal);
     }
 
-    private static string ApplySuggestions(string original, IReadOnlyList<Suggestion> suggestions)
+    private static string ApplySuggestions(string original, IReadOnlyList<Suggestion> suggestions, UiStrings strings)
     {
         foreach (var suggestion in suggestions.OrderByDescending(item => item.Source.Range.Start))
         {
             var range = suggestion.Source.Range;
             if (range.Start < 0 || range.Length < 0 || range.End > original.Length)
             {
-                throw new InvalidDataException("맞춤법 제안의 원문 범위를 벗어났습니다.");
+                throw new InvalidDataException(strings.InvalidSuggestionRange);
             }
 
             original = original.Remove(range.Start, range.Length).Insert(range.Start, suggestion.Candidate.Replacement);

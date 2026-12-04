@@ -9,12 +9,18 @@ internal sealed class SpellCheckSession
     private readonly PluginRequest _request;
     private readonly List<PluginParagraph> _paragraphs;
     private readonly int[] _selection;
+    private readonly UiStrings _strings;
 
-    internal SpellCheckSession(PluginRequest request)
+    internal SpellCheckSession(PluginRequest request) : this(request, UiStrings.For(request.UiLanguage))
+    {
+    }
+
+    internal SpellCheckSession(PluginRequest request, UiStrings strings)
     {
         _request = request;
+        _strings = strings;
         _paragraphs = request.Subtitle.Paragraphs
-            ?? throw new InvalidOperationException("자막 항목 정보를 제공하는 Subtitle Edit 5 버전이 필요합니다.");
+            ?? throw new InvalidOperationException(_strings.RequiresSubtitleParagraphs);
         // SE clears selectedIndices when the user chooses All lines.
         _selection = request.SelectedIndices.Count == 0
             ? Enumerable.Range(0, _paragraphs.Count).ToArray()
@@ -32,7 +38,7 @@ internal sealed class SpellCheckSession
             return suggestions;
         }
 
-        using var kiwi = new Kiwi();
+        using var kiwi = new Kiwi(_strings);
         foreach (var index in _selection)
         {
             var paragraph = _paragraphs[index];
@@ -136,7 +142,7 @@ internal sealed class SpellCheckSession
         return changedParagraphs == 0 ? new PluginResponse() : new PluginResponse
         {
             Status = PluginStatus.Ok,
-            Message = $"한국어 맞춤법 검사 결과를 {changedParagraphs}개 자막에 적용했습니다.",
+            Message = _strings.Format(_strings.AppliedFormat, changedParagraphs),
             UndoDescription = "Korean Spell Check",
             Subtitle = new PluginSubtitle
             {
