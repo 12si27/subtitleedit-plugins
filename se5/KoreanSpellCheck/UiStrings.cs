@@ -7,7 +7,7 @@ internal sealed class UiStrings
     private static readonly UiStrings Korean = new()
     {
         Title = "한국어 맞춤법 검사기",
-        LoadingModel = "Kiwi 모델 불러오는 중…",
+        LoadingModel = "한국어 분석 중…",
         DownloadTitle = "모델 다운로드",
         DownloadQuestion = "Kiwi 엔진과 모델을 다운로드할까요?",
         DownloadSizeFormat = "Kiwi {0} · 약 {1:0} MB",
@@ -57,7 +57,7 @@ internal sealed class UiStrings
     private static readonly UiStrings English = new()
     {
         Title = "Korean Spell Check",
-        LoadingModel = "Loading Kiwi model…",
+        LoadingModel = "Analyzing Korean text…",
         DownloadTitle = "Download Model",
         DownloadQuestion = "Download the Kiwi engine and model now?",
         DownloadSizeFormat = "Kiwi {0} · About {1:0} MB",
