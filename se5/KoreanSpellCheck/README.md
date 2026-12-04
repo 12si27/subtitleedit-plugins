@@ -6,9 +6,9 @@ Subtitle Edit 5에서 선택한 자막 항목의 한국어 맞춤법, 띄어쓰�
 
 ## 개발 빌드 설치
 
-Subtitle Edit 5.4.0 이상과 SE가 실행할 수 있는 경로의 .NET 10 x64 런타임이 필요하다. 빌드에는 .NET 10 SDK를 사용한다.
+Subtitle Edit 5.4.0 이상이 필요하다. GitHub Actions에서 받은 `KoreanSpellCheck-linux-x64.zip` 또는 `KoreanSpellCheck-win-x64.zip`에는 .NET 런타임이 들어 있다. 직접 빌드할 때는 .NET 10 SDK가, 그렇게 빌드한 플러그인을 실행할 때는 SE에서 찾을 수 있는 .NET 10 x64 런타임이 필요하다.
 
-1. 저장소 루트에서 `dotnet publish se5/KoreanSpellCheck -c Release -o /tmp/KoreanSpellCheck`를 실행한다. 출력 폴더 전체를 SE 설정 폴더의 `Plugins/KoreanSpellCheck/`에 복사한다. Fedora 기본 경로는 `~/.config/Subtitle Edit/Plugins/KoreanSpellCheck/`다.
+1. Actions의 **Build Korean Spell Check (SE5)** 실행 결과에서 운영체제에 맞는 아티팩트를 받고, 그 안의 ZIP에서 `KoreanSpellCheck/` 폴더를 꺼낸다. 직접 빌드하려면 저장소 루트에서 `dotnet publish se5/KoreanSpellCheck -c Release -o /tmp/KoreanSpellCheck`를 실행한다. 준비한 폴더를 SE 설정 폴더의 `Plugins/KoreanSpellCheck/`에 복사한다. Fedora 기본 경로는 `~/.config/Subtitle Edit/Plugins/KoreanSpellCheck/`다.
 2. [Kiwi v0.24.1 공식 릴리스](https://github.com/bab2min/Kiwi/releases/tag/v0.24.1)에서 x64 라이브러리와 `kiwi_model_v0.24.1_base.tgz`를 받는다. Fedora에서는 `kiwi_lnx_x86_64_v0.24.1.tgz`의 `lib/libkiwi.so.0.24.1`과 모델의 `models/cong/base/`를 사용한다. 플러그인은 라이브러리 버전과 모델 파일의 SHA-256을 검사한다.
 3. 설치 폴더에서 `plugin.json` 옆에 `kiwi-0.24.1/`을 만든다. 그 안에 라이브러리 파일을 `libkiwi.so`(Windows는 `kiwi.dll`)라는 이름으로 두고, 모델은 `kiwi-0.24.1/models/cong/base/`에 둔다. 외부 경로를 사용하려면 아래처럼 환경 변수를 지정한 상태로 SE를 시작한다.
 4. SE에서 **Options → Settings → Appearance → Show Plugins menu**를 켠다. 검사할 자막 항목을 선택하고 **Plugins → Korean Spell Check**를 연다. 범위 선택 창이 뜨면 **Selected lines**를 고른다. 적용할 제안에 체크해 **선택 적용**을 누르면 한 번에 실행 취소할 수 있다.
