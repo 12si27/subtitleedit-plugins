@@ -38,10 +38,11 @@ public sealed class SpellCheckTests
             () => selectionChanges++);
         row.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
 
-        row.Checked = true;
-        row.Checked = true;
-
         Assert.True(row.Checked);
+        row.Checked = false;
+        row.Checked = false;
+
+        Assert.False(row.Checked);
         Assert.Equal(nameof(SuggestionRow.Checked), Assert.Single(notifications));
         Assert.Equal(1, selectionChanges);
     }

@@ -493,7 +493,7 @@ internal sealed class SuggestionRow(
         @"\r\n|[\r\n]|\\[Nn]|<br\s*/?\s*>",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private readonly string _lineBreakToken = GetLineBreakToken(original, subtitleFormat);
-    private bool _checked;
+    private bool _checked = true;
 
     internal IReadOnlyList<Suggestion> Suggestions { get; } = suggestions;
     internal CueDiff Diff { get; } = CueDiff.Create(original, suggestions);
