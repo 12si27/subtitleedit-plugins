@@ -28,17 +28,14 @@ jobs:
       matrix:
         include:
           - runner: ubuntu-latest
-            library: kiwi_lnx_x86_64_v0.24.1.tgz
-            checksum: 534f3b507784ea0f2c26884a13c22f2bfa573f86b6c20b9856feb9050a88f47a
-            library_path: lib/libkiwi.so.0.24.1
+            rid: linux-x64
+            library: libkiwi.so
           - runner: macos-15
-            library: kiwi_mac_arm64_v0.24.1.tgz
-            checksum: 510680643980c4af94bee57151020b6373a098bac809084e7cb26080fc5bd9b9
-            library_path: lib/libkiwi.0.24.1.dylib
+            rid: osx-arm64
+            library: libkiwi.dylib
           - runner: macos-15-intel
-            library: kiwi_mac_x86_64_v0.24.1.tgz
-            checksum: 9042ea4ca99bbb57c8bd3574b2cb1542958734e1f1de8ff8fe6a6ad05e5f077a
-            library_path: lib/libkiwi.0.24.1.dylib
+            rid: osx-x64
+            library: libkiwi.dylib
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -50,27 +47,15 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Prepare Kiwi 0.24.1 test assets
+      - name: Prepare Kiwi test assets
         env:
-          KIWI_LIBRARY_ARCHIVE: ${{ matrix.library }}
-          KIWI_LIBRARY_CHECKSUM: ${{ matrix.checksum }}
-          KIWI_LIBRARY_PATH: ${{ matrix.library_path }}
+          TEST_RID: ${{ matrix.rid }}
+          KIWI_LIBRARY: ${{ matrix.library }}
         run: |
           kiwi_dir="$RUNNER_TEMP/kiwi-0.24.1"
-          mkdir -p "$kiwi_dir"
-          cd "$kiwi_dir"
-          release=https://github.com/bab2min/Kiwi/releases/download/v0.24.1
-          model=kiwi_model_v0.24.1_base.tgz
-          curl --fail --location --retry 3 --output "$KIWI_LIBRARY_ARCHIVE" "$release/$KIWI_LIBRARY_ARCHIVE"
-          curl --fail --location --retry 3 --output "$model" "$release/$model"
-          shasum -a 256 --check <<EOF
-          $KIWI_LIBRARY_CHECKSUM  $KIWI_LIBRARY_ARCHIVE
-          50d163e1af817444ef21f7ec5ea07ef69fb347282d57a6b49260f2039d4dc346  $model
-          EOF
-          tar -xzf "$KIWI_LIBRARY_ARCHIVE" "$KIWI_LIBRARY_PATH"
-          tar -xzf "$model"
+          bash se5/KoreanSpellCheck/prepare-kiwi.sh "$TEST_RID" "$kiwi_dir"
           {
-            echo "KOREAN_SPELL_CHECK_KIWI_LIBRARY=$kiwi_dir/$KIWI_LIBRARY_PATH"
+            echo "KOREAN_SPELL_CHECK_KIWI_LIBRARY=$kiwi_dir/$KIWI_LIBRARY"
             echo "KOREAN_SPELL_CHECK_KIWI_MODEL=$kiwi_dir/models/cong/base"
           } >> "$GITHUB_ENV"
 
@@ -133,6 +118,13 @@ jobs:
           printf '%s\n' "$output"
           test "$status" -eq 1
           grep -Fxq 'Usage: KoreanSpellCheck <requestFilePath>' <<< "$output"
+
+      - name: Bundle Kiwi library, model and notices
+        env:
+          BUILD_RID: ${{ matrix.rid }}
+        run: |
+          bash se5/KoreanSpellCheck/prepare-kiwi.sh "$BUILD_RID" \
+            "$RUNNER_TEMP/staging/KoreanSpellCheck/kiwi-0.24.1"
 
       - name: Write manifest and package zip
         env:
