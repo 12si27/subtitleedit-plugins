@@ -5,6 +5,31 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 public sealed class KiwiIntegrationTests
 {
     [KiwiFact]
+    public void CombinesTypoAndSpacingAtTheSameWordBoundary()
+    {
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs =
+                [
+                    new PluginParagraph { Text = "그떄그시절" },
+                    new PluginParagraph { Text = "그때그시절" },
+                    new PluginParagraph { Text = "😀 <i>그떄그시절</i>" },
+                    new PluginParagraph { Text = "그떄 그시절" },
+                ],
+            },
+        });
+
+        var suggestions = session.Check(default);
+        var response = session.Apply(suggestions);
+        Assert.Equal(new[] { "그때 그 시절", "그때 그 시절", "😀 <i>그때 그 시절</i>", "그때 그 시절" },
+            response.Subtitle!.Paragraphs!.Select(paragraph => paragraph.Text));
+        Assert.Contains(suggestions, item => item.Source.ParagraphIndex == 0 && item.Candidate.Kind == IssueKind.Spelling);
+        Assert.Equal(2, suggestions.Count(item => item.Source.ParagraphIndex == 0 && item.Candidate.Kind == IssueKind.Spacing));
+    }
+
+    [KiwiFact]
     public void ProtectsProperNounsAcrossSubtitleWhileKeepingOtherCorrections()
     {
         var session = new SpellCheckSession(new PluginRequest

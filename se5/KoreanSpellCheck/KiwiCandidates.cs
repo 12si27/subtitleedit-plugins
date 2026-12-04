@@ -142,6 +142,14 @@ internal static partial class KiwiCandidates
                 (right.Tag == "NNG" || left.Form is "몇" or "두" or "세" or "네");
         }
 
+        // A noun followed by a determiner and its noun is a word boundary. This
+        // also covers a corrected noun immediately before the inserted space.
+        if (left.Tag == "NNG" && right.Tag == "MM" &&
+            tokens.Any(token => token.Start == right.End && token.Tag is "NNG" or "NNB"))
+        {
+            return true;
+        }
+
         var predicate = right.Tag.StartsWith("VV", StringComparison.Ordinal) ||
             right.Tag.StartsWith("VA", StringComparison.Ordinal);
         var nominalPredicate = right.Tag == "NNG" &&
