@@ -32,6 +32,24 @@ Title="Korean Spell Check"
             <Setter Property="MinHeight" Value="34" />
             <Setter Property="Padding" Value="16,5" />
             <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Background" Value="{DynamicResource ReviewButton}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ReviewFieldBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ReviewHover}" />
+        </Style>
+        <Style Selector="Button.accent /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ReviewAccent}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ReviewAccent}" />
+            <Setter Property="Foreground" Value="{DynamicResource ReviewOnAccent}" />
+        </Style>
+        <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ReviewAccentHover}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ReviewAccentHover}" />
+        </Style>
+        <Style Selector="Button.accent:disabled /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Opacity" Value="0.45" />
         </Style>
         <Style Selector="HyperlinkButton.credit-link">
             <Setter Property="MinHeight" Value="0" />
@@ -83,7 +101,7 @@ Title="Korean Spell Check"
                     </StackPanel>
                 </Border>
                 <Border x:Name="Review" Background="{DynamicResource ReviewSurface}"
-                        BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="1" CornerRadius="8"
+                        BorderBrush="{DynamicResource ReviewFieldBorder}" BorderThickness="1" CornerRadius="8"
                         ClipToBounds="True" IsVisible="False">
                     <Grid RowDefinitions="Auto,*">
                         <Border Background="{DynamicResource ReviewHeader}" BorderBrush="{DynamicResource ReviewBorder}"
@@ -138,7 +156,7 @@ Title="Korean Spell Check"
                 </Border>
             </Grid>
 
-            <Border Grid.Row="2" BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="0,1,0,0"
+            <Border Grid.Row="2" Background="{DynamicResource ReviewButtonBar}" BorderBrush="{DynamicResource ReviewBorder}" BorderThickness="0,1,0,0"
                     Padding="16,10">
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto">
                     <StackPanel Grid.Column="0" VerticalAlignment="Top">

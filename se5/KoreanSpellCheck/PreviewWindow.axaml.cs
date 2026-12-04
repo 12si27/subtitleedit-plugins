@@ -72,15 +72,22 @@ public partial class PreviewWindow : Window
 
         var dark = PluginApp.ResolveThemeVariant(request) == ThemeVariant.Dark;
         var theme = request.ThemeColors;
-        var background = ThemeColor(theme?.BackgroundColor, dark ? "#212121" : "#F5F5F5");
-        var foreground = ThemeColor(theme?.ForegroundColor, dark ? "#F0F0F0" : "#202020");
-        var accent = ThemeColor(theme?.AccentColor, dark ? "#3578C0" : "#2068B5");
-        Resources["ReviewSurface"] = new SolidColorBrush(Blend(background, dark ? Colors.Black : Colors.White, 0.4));
+        var background = ThemeColor(theme?.BackgroundColor, dark ? "#212121" : "#FFFFFF");
+        var accent = ThemeColor(theme?.AccentColor, "#4C6EF5");
+        var lightness = (background.R + background.G + background.B) / 3;
+        Background = new SolidColorBrush(dark ? background : Shift(background, -12));
+        Resources["ReviewSurface"] = new SolidColorBrush(dark ? Shift(background, -3) : background);
         Resources["ReviewHeader"] = new SolidColorBrush(ThemeColor(theme?.BackgroundColorHeader, dark ? "#303030" : "#ECECEC"));
-        Resources["ReviewBorder"] = new SolidColorBrush(Blend(background, dark ? Colors.White : Colors.Black, 0.14));
-        Resources["ReviewHover"] = new SolidColorBrush(Blend(background, dark ? Colors.White : Colors.Black, 0.08));
+        Resources["ReviewBorder"] = new SolidColorBrush(Shift(background, dark ? 17 : -33));
+        Resources["ReviewFieldBorder"] = new SolidColorBrush(Shift(background, dark ? 24 : -51));
+        Resources["ReviewButtonBar"] = new SolidColorBrush(Shift(background, dark ? 2 : -17));
+        Resources["ReviewButton"] = new SolidColorBrush(Shift(background, dark ? 12 : -5));
+        Resources["ReviewHover"] = new SolidColorBrush(Shift(background, dark ? 21 : -29));
+        Resources["ReviewAccent"] = new SolidColorBrush(accent);
+        Resources["ReviewAccentHover"] = new SolidColorBrush(Shift(accent, 14));
+        Resources["ReviewOnAccent"] = new SolidColorBrush(ContrastOnAccent(accent));
         Resources["ReviewSelected"] = new SolidColorBrush(Blend(background, accent, dark ? 0.6 : 0.23));
-        Resources["ReviewMuted"] = new SolidColorBrush(Blend(foreground, background, 0.38));
+        Resources["ReviewMuted"] = new SolidColorBrush(Gray(lightness + (dark ? 122 : -157)));
         Resources["ReviewLink"] = new SolidColorBrush(Color.Parse(dark ? "#83B8F4" : "#2869A8"));
         Resources["ReviewChip"] = new SolidColorBrush(Blend(background, accent, dark ? 0.32 : 0.12));
         _beforeHighlight = new SolidColorBrush(Color.Parse(dark ? "#663B3D" : "#FFDEDD"));
@@ -509,6 +516,30 @@ public partial class PreviewWindow : Window
 
     private static Color ThemeColor(string? value, string fallback) =>
         Color.TryParse(value, out var color) && color.A > 0 ? color : Color.Parse(fallback);
+
+    // Same per-channel surface offsets as Subtitle Edit's EditorChrome palette.
+    private static Color Shift(Color color, int amount) => Color.FromRgb(
+        (byte)Math.Clamp(color.R + amount, 0, 255),
+        (byte)Math.Clamp(color.G + amount, 0, 255),
+        (byte)Math.Clamp(color.B + amount, 0, 255));
+
+    private static Color Gray(int value)
+    {
+        var channel = (byte)Math.Clamp(value, 0, 255);
+        return Color.FromRgb(channel, channel, channel);
+    }
+
+    private static Color ContrastOnAccent(Color color)
+    {
+        static double Linear(byte value)
+        {
+            var channel = value / 255.0;
+            return channel <= 0.04045 ? channel / 12.92 : Math.Pow((channel + 0.055) / 1.055, 2.4);
+        }
+
+        var luminance = 0.2126 * Linear(color.R) + 0.7152 * Linear(color.G) + 0.0722 * Linear(color.B);
+        return 1.05 / (luminance + 0.05) >= 3 ? Colors.White : Colors.Black;
+    }
 
     private static Color Blend(Color from, Color to, double amount) => Color.FromRgb(
         (byte)Math.Round(from.R + (to.R - from.R) * amount),
