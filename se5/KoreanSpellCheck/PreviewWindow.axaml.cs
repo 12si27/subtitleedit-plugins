@@ -401,7 +401,7 @@ public partial class PreviewWindow : Window
         if (row.Suggestions.Any(item => item.Candidate.Kind == IssueKind.Spelling))
             kind.Children.Add(MakeKindChip(_strings.SpellingKind, "mdi-spellcheck", "Spelling"));
         if (row.Suggestions.Any(item => item.Candidate.Kind == IssueKind.Spacing))
-            kind.Children.Add(MakeKindChip(_strings.SpacingKind, "mdi-format-letter-spacing", "Spacing"));
+            kind.Children.Add(MakeKindChip(_strings.SpacingKind, "mdi-keyboard-space", "Spacing"));
         Grid.SetColumn(kind, 2);
         grid.Children.Add(kind);
         var beforePreview = BuildDiffCell(row.CurrentDiff.Before, _beforeHighlight);
@@ -608,7 +608,7 @@ public partial class PreviewWindow : Window
     {
         SetFilterButton(FilterAll, "all", _strings.FilterAll, null, null, _rows.Count);
         SetFilterButton(FilterSpelling, "spelling", _strings.SpellingKind, "mdi-spellcheck", "Spelling", _rows.Count(row => row.MatchesFilter("spelling")));
-        SetFilterButton(FilterSpacing, "spacing", _strings.SpacingKind, "mdi-format-letter-spacing", "Spacing", _rows.Count(row => row.MatchesFilter("spacing")));
+        SetFilterButton(FilterSpacing, "spacing", _strings.SpacingKind, "mdi-keyboard-space", "Spacing", _rows.Count(row => row.MatchesFilter("spacing")));
     }
 
     private void SetFilterButton(Button button, string filter, string label, string? icon, string? palette, int count)
