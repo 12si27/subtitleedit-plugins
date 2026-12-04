@@ -186,7 +186,7 @@ Title="Korean Spell Check"
                     <StackPanel Grid.Column="0" VerticalAlignment="Top">
                         <TextBlock x:Name="EditHint" Text="Double-click suggestion text to edit it."
                                    FontSize="12" Opacity="0.68" Foreground="{DynamicResource ReviewMuted}" />
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,0" Opacity="0.48">
                             <TextBlock x:Name="CreditPluginBy" Text="Plugin by 12si27 (" FontSize="12"
                                        Foreground="{DynamicResource ReviewMuted}" VerticalAlignment="Center" />
                             <HyperlinkButton Classes="credit-link" NavigateUri="https://github.com/12si27/subtitleedit-plugins"
