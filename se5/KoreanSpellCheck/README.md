@@ -17,9 +17,9 @@ The preview UI follows Subtitle Edit’s Korean or English UI language.
 ## Install
 
 Requires Subtitle Edit 5.4.0 or later. The ZIPs include the .NET runtime for Windows x64, Linux x64, Apple Silicon, and Intel Mac.
-On first use, the plugin asks to download Kiwi 0.24.1 and its model from the official
-[Kiwi release](https://github.com/bab2min/Kiwi/releases/tag/v0.24.1). Downloads are
-SHA-256 checked and stored in the plugin folder under `KoreanSpellCheck/kiwi-0.24.1`.
+On first use, the plugin asks to download the pinned Kiwi release and its model from the official
+[Kiwi releases](https://github.com/bab2min/Kiwi/releases). Downloads are
+SHA-256 checked and stored in the plugin folder under `KoreanSpellCheck/kiwi-<version>`.
 Subsequent runs work offline.
 
 Choose **Download** in the prompt or use the download button in the plugin window.
@@ -36,9 +36,15 @@ dotnet publish se5/KoreanSpellCheck -c Release -r linux-x64 --self-contained -o 
 ```
 
 For an optional offline/manual installation, prepare the verified assets in the
-plugin's `kiwi-0.24.1` directory using `prepare-kiwi.sh linux-x64 /tmp/KoreanSpellCheck/kiwi-0.24.1`.
+plugin's `kiwi-<version>` directory using `prepare-kiwi.sh linux-x64 /tmp/KoreanSpellCheck/kiwi-VERSION`
+after replacing `VERSION` with the pinned version.
 The library/model environment overrides are also supported.
 CI exercises the same downloader as the plugin UI via `--prepare-kiwi`.
+
+When updating Kiwi, change `Kiwi.Version` in `Kiwi.cs`. The UI, download URLs and default
+installation folder use that version. Also verify and update the archive sizes and SHA-256
+hashes in `KiwiAssets.cs`, the archive checksums in `prepare-kiwi.sh`, the model file hashes,
+the native C API/ABI, and the bundled license notices before releasing the new version.
 
 Kiwi’s license and third-party notices are included in [`kiwi-licenses`](kiwi-licenses/) and copied into the ZIP.
 

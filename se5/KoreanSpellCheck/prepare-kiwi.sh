@@ -3,7 +3,12 @@ set -euo pipefail
 
 rid=${1:?Usage: prepare-kiwi.sh <rid> <output-directory>}
 destination=${2:?Usage: prepare-kiwi.sh <rid> <output-directory>}
-version=0.24.1
+project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+version=$(sed -nE 's/^[[:space:]]*internal const string Version = "([0-9]+\.[0-9]+\.[0-9]+)";[[:space:]]*$/\1/p' "$project_dir/Kiwi.cs")
+if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "Unable to read the pinned Kiwi version from Kiwi.cs." >&2
+  exit 1
+fi
 release="https://github.com/bab2min/Kiwi/releases/download/v$version"
 model="kiwi_model_v${version}_base.tgz"
 model_checksum=50d163e1af817444ef21f7ec5ea07ef69fb347282d57a6b49260f2039d4dc346
@@ -39,7 +44,6 @@ case "$rid" in
     ;;
 esac
 
-project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 mkdir -p "$destination/licenses"
 destination=$(cd -- "$destination" && pwd)
 work_dir=$(mktemp -d)

@@ -4,6 +4,7 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck;
 
 internal sealed class Kiwi : IDisposable
 {
+    // Version-dependent archive sizes, hashes, model files and native ABI must also be checked on update.
     internal const string Version = "0.24.1";
     internal const string LibraryVariable = "KOREAN_SPELL_CHECK_KIWI_LIBRARY";
     internal const string ModelVariable = "KOREAN_SPELL_CHECK_KIWI_MODEL";

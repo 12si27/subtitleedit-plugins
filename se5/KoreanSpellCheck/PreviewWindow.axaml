@@ -73,9 +73,9 @@ Title="Korean Spell Check"
                                Foreground="{DynamicResource ReviewMuted}" VerticalAlignment="Center" />
                     <HyperlinkButton Classes="credit-link" NavigateUri="https://github.com/12si27/subtitleedit-plugins"
                                      Content="@12si27" />
-                    <TextBlock Text=") · Kiwi (" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
+                    <TextBlock x:Name="KiwiCreditText" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
                                VerticalAlignment="Center" />
-                    <HyperlinkButton Classes="credit-link" NavigateUri="https://github.com/bab2min/Kiwi/blob/v0.24.1/LICENSE"
+                    <HyperlinkButton x:Name="KiwiLicenseLink" Classes="credit-link"
                                      Content="Apache 2.0" />
                     <TextBlock Text=")" FontSize="12" Foreground="{DynamicResource ReviewMuted}"
                                VerticalAlignment="Center" />

@@ -157,7 +157,7 @@ jobs:
           TEST_RID: ${{ matrix.rid }}
           KIWI_LIBRARY: ${{ matrix.library }}
         run: |
-          kiwi_dir="$RUNNER_TEMP/kiwi-0.24.1"
+          kiwi_dir="$RUNNER_TEMP/kiwi-test-assets"
           dotnet run --project se5/KoreanSpellCheck/KoreanSpellCheck.csproj -c Release -- --prepare-kiwi "$kiwi_dir" "$TEST_RID"
           {
             echo "KOREAN_SPELL_CHECK_KIWI_LIBRARY=$kiwi_dir/$KIWI_LIBRARY"
@@ -235,7 +235,7 @@ jobs:
           test -f "KoreanSpellCheck/$BUILD_EXE"
           test -f KoreanSpellCheck/kiwi-licenses/LICENSE
           test -f KoreanSpellCheck/kiwi-licenses/NOTICE
-          test ! -e KoreanSpellCheck/kiwi-0.24.1
+          test -z "$(find KoreanSpellCheck -maxdepth 1 -type d -name 'kiwi-[0-9]*' -print -quit)"
           jq -e --arg os "$BUILD_OS" --arg exe "$BUILD_EXE" \
             '.executables == {($os): $exe} and (has("runtime") or has("entry") | not)' \
             KoreanSpellCheck/plugin.json
