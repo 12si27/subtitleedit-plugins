@@ -1,9 +1,25 @@
+using Avalonia;
+using Avalonia.Platform;
 using SubtitleEdit.Plugins.Shared;
 
 namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 
 public sealed class SpellCheckTests
 {
+    [Fact]
+    public void WindowPlacementFitsCurrentScreenAndScaling()
+    {
+        var screen = new Screen(2, new PixelRect(0, 0, 1920, 1080), new PixelRect(0, 0, 1920, 1040), true);
+        var placement = new WindowPlacement(3000, 2000, 1500, 1000).Fit([screen]);
+
+        Assert.NotNull(placement);
+        Assert.Equal(960, placement.Width);
+        Assert.Equal(520, placement.Height);
+        Assert.Equal(0, placement.X);
+        Assert.Equal(0, placement.Y);
+        Assert.Null(new WindowPlacement(0, 0, double.NaN, 500).Fit([screen]));
+    }
+
     [Theory]
     [InlineData("Hello there", true)]
     [InlineData("こんにちは", true)]

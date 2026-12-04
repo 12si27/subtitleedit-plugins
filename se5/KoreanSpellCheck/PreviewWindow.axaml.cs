@@ -25,6 +25,7 @@ public partial class PreviewWindow : Window
     private SpellCheckSession? _session;
     private List<SuggestionRow> _rows = new();
     private bool _closed;
+    private WindowPlacement? _normalPlacement;
 
     public PreviewWindow() : this(new PluginRequest()) { }
 
@@ -33,6 +34,16 @@ public partial class PreviewWindow : Window
         _request = request;
         _strings = UiStrings.For(request.UiLanguage);
         InitializeComponent();
+        var placement = WindowPlacement.Load()?.Fit(Screens.All);
+        if (placement is not null)
+        {
+            MinWidth = Math.Min(MinWidth, placement.Width);
+            MinHeight = Math.Min(MinHeight, placement.Height);
+            Width = placement.Width;
+            Height = placement.Height;
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Position = new PixelPoint(placement.X, placement.Y);
+        }
 
         Title = _strings.Title;
         Heading.Text = _strings.Title;
@@ -82,6 +93,9 @@ public partial class PreviewWindow : Window
     protected override async void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
+        RememberNormalPlacement();
+        PositionChanged += (_, _) => RememberNormalPlacement();
+        SizeChanged += (_, _) => RememberNormalPlacement();
         this.BringToForeground();
         try
         {
@@ -325,7 +339,16 @@ public partial class PreviewWindow : Window
     {
         _closed = true;
         _checkCancellation?.Cancel();
+        _normalPlacement?.Save();
         base.OnClosed(e);
+    }
+
+    private void RememberNormalPlacement()
+    {
+        if (WindowState == WindowState.Normal && ClientSize.Width > 0 && ClientSize.Height > 0)
+        {
+            _normalPlacement = new WindowPlacement(Position.X, Position.Y, ClientSize.Width, ClientSize.Height);
+        }
     }
 
     private Border BuildRow(SuggestionRow row)
