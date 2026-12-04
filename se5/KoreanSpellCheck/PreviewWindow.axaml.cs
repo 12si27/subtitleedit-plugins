@@ -46,7 +46,6 @@ public partial class PreviewWindow : Window
         }
 
         Title = _strings.Title;
-        Heading.Text = _strings.Title;
         Status.Text = _strings.LoadingModel;
         LoadingText.Text = _strings.LoadingModel;
         LanguagePromptTitle.Text = _strings.LanguageWarningTitle;
