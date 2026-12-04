@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Plugin-Shared/Plugin-Shared.csproj" />
+    <PackageReference Include="Projektanker.Icons.Avalonia.MaterialDesign" Version="9.6.2" />
     <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
     <None Update="kiwi-licenses/**/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Always" />
     <InternalsVisibleTo Include="KoreanSpellCheck.Tests" />

@@ -113,7 +113,7 @@ Title="Korean Spell Check"
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="44" />
                                     <ColumnDefinition Width="64" MinWidth="48" />
-                                    <ColumnDefinition Width="116" MinWidth="72" />
+                                    <ColumnDefinition Width="170" MinWidth="100" />
                                     <ColumnDefinition Width="*" MinWidth="100" />
                                     <ColumnDefinition Width="*" MinWidth="100" />
                                 </Grid.ColumnDefinitions>

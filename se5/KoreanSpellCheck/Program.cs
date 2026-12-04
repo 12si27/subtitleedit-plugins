@@ -1,5 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Themes.Fluent;
+using Projektanker.Icons.Avalonia;
+using Projektanker.Icons.Avalonia.MaterialDesign;
 using SubtitleEdit.Plugins.Shared;
 
 namespace SubtitleEdit.Plugins.KoreanSpellCheck;
@@ -34,6 +36,7 @@ internal static class Program
             }
         }
 
+        IconProvider.Current.Register<MaterialDesignIconProvider>();
         return PluginBootstrap.Run<KoreanSpellApp>(args);
     }
 }

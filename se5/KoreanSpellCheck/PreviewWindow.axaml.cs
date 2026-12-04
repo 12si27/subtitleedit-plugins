@@ -10,6 +10,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Projektanker.Icons.Avalonia;
 using System.Text.RegularExpressions;
 using SubtitleEdit.Plugins.Shared;
 
@@ -91,7 +92,10 @@ public partial class PreviewWindow : Window
         Resources["ReviewSelected"] = new SolidColorBrush(Blend(background, accent, dark ? 0.6 : 0.23));
         Resources["ReviewMuted"] = new SolidColorBrush(Gray(lightness + (dark ? 122 : -157)));
         Resources["ReviewLink"] = new SolidColorBrush(Color.Parse(dark ? "#83B8F4" : "#2869A8"));
-        Resources["ReviewChip"] = new SolidColorBrush(Blend(background, accent, dark ? 0.32 : 0.12));
+        Resources["SpellingChipForeground"] = new SolidColorBrush(Color.Parse(dark ? "#E8B04C" : "#8A5A00"));
+        Resources["SpacingChipForeground"] = new SolidColorBrush(Color.Parse(dark ? "#5FC6D8" : "#006B7D"));
+        Resources["SpellingChipBackground"] = new SolidColorBrush(Color.FromArgb(0x20, 0xE8, 0xB0, 0x4C));
+        Resources["SpacingChipBackground"] = new SolidColorBrush(Color.FromArgb(0x20, 0x5F, 0xC6, 0xD8));
         _beforeHighlight = new SolidColorBrush(Color.Parse(dark ? "#663B3D" : "#FFDEDD"));
         _afterHighlight = new SolidColorBrush(Color.Parse(dark ? "#2D5A43" : "#D6F1DB"));
 
@@ -390,20 +394,11 @@ public partial class PreviewWindow : Window
             Foreground = (IBrush)Resources["ReviewMuted"]!,
         }, 1);
 
-        var kind = new Border
-        {
-            Background = (IBrush)Resources["ReviewChip"]!,
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(8, 3),
-            HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock
-            {
-                Text = row.Kind,
-                FontSize = 11,
-                TextWrapping = TextWrapping.Wrap,
-            },
-        };
+        var kind = new WrapPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 4, 0, 4) };
+        if (row.Suggestions.Any(item => item.Candidate.Kind == IssueKind.Spelling))
+            kind.Children.Add(MakeKindChip(_strings.SpellingKind, "mdi-spellcheck", "Spelling"));
+        if (row.Suggestions.Any(item => item.Candidate.Kind == IssueKind.Spacing))
+            kind.Children.Add(MakeKindChip(_strings.SpacingKind, "mdi-format-letter-spacing", "Spacing"));
         Grid.SetColumn(kind, 2);
         grid.Children.Add(kind);
         var beforePreview = BuildDiffCell(row.CurrentDiff.Before, _beforeHighlight);
@@ -507,6 +502,22 @@ public partial class PreviewWindow : Window
             Grid.SetColumn(cell, column);
             grid.Children.Add(cell);
         }
+    }
+
+    private Border MakeKindChip(string label, string icon, string palette)
+    {
+        var foreground = (IBrush)Resources[palette + "ChipForeground"]!;
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
+        content.Children.Add(new Icon { Value = icon, FontSize = 13, Foreground = foreground, VerticalAlignment = VerticalAlignment.Center });
+        content.Children.Add(new TextBlock { Text = label, FontSize = 12, Foreground = foreground, VerticalAlignment = VerticalAlignment.Center });
+        return new Border
+        {
+            Background = (IBrush)Resources[palette + "ChipBackground"]!,
+            CornerRadius = new CornerRadius(5),
+            Padding = new Thickness(7, 2),
+            Margin = new Thickness(0, 2, 5, 2),
+            Child = content,
+        };
     }
 
     private static TextBlock BuildDiffCell(IReadOnlyList<DiffPart> parts, IBrush highlight)
