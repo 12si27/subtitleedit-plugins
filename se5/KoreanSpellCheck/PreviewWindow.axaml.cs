@@ -32,12 +32,15 @@ public partial class PreviewWindow : Window
         var dark = PluginApp.ResolveThemeVariant(request) == ThemeVariant.Dark;
         var theme = request.ThemeColors;
         var background = ThemeColor(theme?.BackgroundColor, dark ? "#212121" : "#F5F5F5");
+        var foreground = ThemeColor(theme?.ForegroundColor, dark ? "#F0F0F0" : "#202020");
         var accent = ThemeColor(theme?.AccentColor, dark ? "#3578C0" : "#2068B5");
         Resources["ReviewSurface"] = new SolidColorBrush(Blend(background, dark ? Colors.Black : Colors.White, 0.4));
         Resources["ReviewHeader"] = new SolidColorBrush(ThemeColor(theme?.BackgroundColorHeader, dark ? "#303030" : "#ECECEC"));
         Resources["ReviewBorder"] = new SolidColorBrush(Blend(background, dark ? Colors.White : Colors.Black, 0.14));
         Resources["ReviewHover"] = new SolidColorBrush(Blend(background, dark ? Colors.White : Colors.Black, 0.08));
         Resources["ReviewSelected"] = new SolidColorBrush(Blend(background, accent, dark ? 0.6 : 0.23));
+        Resources["ReviewMuted"] = new SolidColorBrush(Blend(foreground, background, 0.38));
+        Resources["ReviewChip"] = new SolidColorBrush(Blend(background, accent, dark ? 0.32 : 0.12));
         _beforeHighlight = new SolidColorBrush(Color.Parse(dark ? "#663B3D" : "#FFDEDD"));
         _afterHighlight = new SolidColorBrush(Color.Parse(dark ? "#2D5A43" : "#D6F1DB"));
 
@@ -57,6 +60,9 @@ public partial class PreviewWindow : Window
             if (session.SelectedCount == 0)
             {
                 Status.Text = "검사할 자막이 없습니다.";
+                EmptyTitle.Text = "검사할 자막이 없습니다";
+                EmptyDescription.Text = "자막을 선택한 뒤 다시 실행해 주세요.";
+                EmptyState.IsVisible = true;
                 return;
             }
 
@@ -74,6 +80,7 @@ public partial class PreviewWindow : Window
             Status.Text = _rows.Count == 0 ? $"검사한 자막 {session.SelectedCount}개에서 수정 제안을 찾지 못했습니다."
                 : $"검사한 자막 {session.SelectedCount}개 · 제안이 있는 자막 {_rows.Count}개";
             Review.IsVisible = _rows.Count > 0;
+            EmptyState.IsVisible = _rows.Count == 0;
             Results.ItemsSource = _rows;
             UpdateSelection();
         }
@@ -86,6 +93,9 @@ public partial class PreviewWindow : Window
             {
                 Status.Text = exception.Message;
                 Review.IsVisible = false;
+                EmptyTitle.Text = "검사 중 문제가 발생했습니다";
+                EmptyDescription.Text = exception.Message;
+                EmptyState.IsVisible = true;
             }
         }
         finally
@@ -101,7 +111,7 @@ public partial class PreviewWindow : Window
         base.OnClosed(e);
     }
 
-    private Grid BuildRow(SuggestionRow row)
+    private Border BuildRow(SuggestionRow row)
     {
         var check = new CheckBox
         {
@@ -118,17 +128,42 @@ public partial class PreviewWindow : Window
             Mode = BindingMode.TwoWay,
         });
 
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("44,56,106,*,*"), MinHeight = 28 };
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("44,64,116,*,*"), MinHeight = 48 };
         grid.Children.Add(check);
-        AddCell(new TextBlock { Text = row.Cue }, 1);
-        AddCell(new TextBlock { Text = row.Kind, TextWrapping = TextWrapping.Wrap }, 2);
+        AddCell(new TextBlock
+        {
+            Text = row.Cue,
+            Foreground = (IBrush)Resources["ReviewMuted"]!,
+        }, 1);
+
+        var kind = new Border
+        {
+            Background = (IBrush)Resources["ReviewChip"]!,
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(8, 3),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = row.Kind,
+                FontSize = 11,
+                TextWrapping = TextWrapping.Wrap,
+            },
+        };
+        Grid.SetColumn(kind, 2);
+        grid.Children.Add(kind);
         AddCell(BuildDiffCell(row.Diff.Before, _beforeHighlight), 3);
         AddCell(BuildDiffCell(row.Diff.After, _afterHighlight), 4);
-        return grid;
+        return new Border
+        {
+            BorderBrush = (IBrush)Resources["ReviewBorder"]!,
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Child = grid,
+        };
 
         void AddCell(TextBlock cell, int column)
         {
-            cell.Margin = new Thickness(8, 4);
+            cell.Margin = new Thickness(10, 8);
             cell.FontSize = 13;
             cell.VerticalAlignment = column > 2 ? VerticalAlignment.Top : VerticalAlignment.Center;
             Grid.SetColumn(cell, column);
