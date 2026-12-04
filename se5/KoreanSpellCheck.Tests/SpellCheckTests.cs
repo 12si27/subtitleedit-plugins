@@ -7,6 +7,27 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 public sealed class SpellCheckTests
 {
     [Fact]
+    public void EditedPreviewKeepsOrRecalculatesHighlights()
+    {
+        var suggestion = CreateSuggestion(0, new TextRange(0, 2), "그떄", "그때");
+        var row = new SuggestionRow(0, "그떄 왔어", [suggestion], "SubRip", UiStrings.For("ko"), () => { });
+
+        row.SetEditedText("그때 왔어");
+        Assert.Null(row.EditedText);
+        Assert.Equal(row.Diff.After, row.CurrentDiff.After);
+
+        row.SetEditedText("그때 갔어");
+        var diff = row.CurrentDiff;
+        Assert.Equal("그떄 왔어", string.Concat(diff.Before.Select(part => part.Text)));
+        Assert.Equal("그때 갔어", string.Concat(diff.After.Select(part => part.Text)));
+        Assert.Contains(diff.Before, part => part.Changed && part.Text.Contains('왔'));
+        Assert.Contains(diff.After, part => part.Changed && part.Text.Contains('갔'));
+
+        row.SetEditedText("그떄 왔어");
+        Assert.DoesNotContain(row.CurrentDiff.After, part => part.Changed);
+    }
+
+    [Fact]
     public void SortingKeepsSelectionAndEditedTextAndUsesNumericLineOrder()
     {
         var strings = UiStrings.For("en");

@@ -406,9 +406,9 @@ public partial class PreviewWindow : Window
         };
         Grid.SetColumn(kind, 2);
         grid.Children.Add(kind);
-        AddCell(BuildDiffCell(row.Diff.Before, _beforeHighlight), 3);
-        var afterPreview = BuildDiffCell(row.EditedText is { } edited
-            ? CueDiff.Create(edited, Array.Empty<Suggestion>()).After : row.Diff.After, _afterHighlight);
+        var beforePreview = BuildDiffCell(row.CurrentDiff.Before, _beforeHighlight);
+        AddCell(beforePreview, 3);
+        var afterPreview = BuildDiffCell(row.CurrentDiff.After, _afterHighlight);
         AddCell(afterPreview, 4);
         var afterEditArea = new Grid
         {
@@ -485,7 +485,9 @@ public partial class PreviewWindow : Window
         void CommitEdit()
         {
             row.SetEditedText(afterEditor.Text ?? string.Empty);
-            SetDiffCell(afterPreview, CueDiff.Create(row.EditedText!, Array.Empty<Suggestion>()).After, _afterHighlight);
+            var diff = row.CurrentDiff;
+            SetDiffCell(beforePreview, diff.Before, _beforeHighlight);
+            SetDiffCell(afterPreview, diff.After, _afterHighlight);
             afterEditArea.IsVisible = false;
             afterPreview.IsVisible = true;
         }
@@ -627,6 +629,7 @@ internal sealed class SuggestionRow(
 
     internal IReadOnlyList<Suggestion> Suggestions { get; } = suggestions;
     internal CueDiff Diff { get; } = CueDiff.Create(original, suggestions);
+    internal CueDiff CurrentDiff => EditedText is null || EditedText == SuggestedText ? Diff : CueDiff.Compare(original, EditedText);
     internal string Cue => (cueIndex + 1).ToString();
     internal int ParagraphIndex => cueIndex;
     internal string OriginalText => original;
@@ -665,7 +668,8 @@ internal sealed class SuggestionRow(
     internal void SetEditedText(string editorText)
     {
         var normalized = editorText.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
-        EditedText = normalized.Replace("\n", _lineBreakToken, StringComparison.Ordinal);
+        EditedText = normalized == SubtitleLineBreakPattern.Replace(SuggestedText, "\n")
+            ? null : normalized.Replace("\n", _lineBreakToken, StringComparison.Ordinal);
     }
 
     private static string ApplySuggestions(string original, IReadOnlyList<Suggestion> suggestions, UiStrings strings)

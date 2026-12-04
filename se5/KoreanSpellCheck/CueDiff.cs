@@ -8,6 +8,68 @@ internal sealed record DiffPart(string Text, bool Changed = false);
 
 internal sealed partial record CueDiff(IReadOnlyList<DiffPart> Before, IReadOnlyList<DiffPart> After)
 {
+    internal static CueDiff Compare(string original, string edited)
+    {
+        var before = new List<TextRange>();
+        var after = new List<TextRange>();
+        var n = original.Length;
+        var m = edited.Length;
+        // Keep very large cues bounded; a single changed span remains useful in that case.
+        if ((long)(n + 1) * (m + 1) > 1_000_000)
+        {
+            var prefix = 0;
+            while (prefix < n && prefix < m && original[prefix] == edited[prefix]) prefix++;
+            var suffix = 0;
+            while (suffix < n - prefix && suffix < m - prefix && original[n - suffix - 1] == edited[m - suffix - 1]) suffix++;
+            if (prefix < n || prefix < m)
+                AddChange(prefix, n - suffix, prefix, m - suffix);
+        }
+        else
+        {
+            var lengths = new int[n + 1, m + 1];
+            for (var i = n - 1; i >= 0; i--)
+                for (var j = m - 1; j >= 0; j--)
+                    lengths[i, j] = original[i] == edited[j] ? lengths[i + 1, j + 1] + 1 : Math.Max(lengths[i + 1, j], lengths[i, j + 1]);
+
+            var oldIndex = 0;
+            var newIndex = 0;
+            while (oldIndex < n || newIndex < m)
+            {
+                if (oldIndex < n && newIndex < m && original[oldIndex] == edited[newIndex])
+                {
+                    oldIndex++;
+                    newIndex++;
+                    continue;
+                }
+
+                var oldStart = oldIndex;
+                var newStart = newIndex;
+                while (oldIndex < n || newIndex < m)
+                {
+                    if (oldIndex < n && newIndex < m && original[oldIndex] == edited[newIndex]) break;
+                    if (newIndex == m || (oldIndex < n && lengths[oldIndex + 1, newIndex] >= lengths[oldIndex, newIndex + 1])) oldIndex++;
+                    else newIndex++;
+                }
+                AddChange(oldStart, oldIndex, newStart, newIndex);
+            }
+        }
+
+        return new CueDiff(VisibleParts(original, before), VisibleParts(edited, after));
+
+        void AddChange(int oldStart, int oldEnd, int newStart, int newEnd)
+        {
+            var oldRange = new TextRange(oldStart, oldEnd - oldStart);
+            var newRange = new TextRange(newStart, newEnd - newStart);
+            if (original.AsSpan(oldStart, oldRange.Length).Contains(' ') || edited.AsSpan(newStart, newRange.Length).Contains(' '))
+            {
+                oldRange = IncludeNeighbors(original, oldRange);
+                newRange = IncludeNeighbors(edited, newRange);
+            }
+            before.Add(oldRange);
+            after.Add(newRange);
+        }
+    }
+
     internal static CueDiff Create(string original, IReadOnlyList<Suggestion> suggestions)
     {
         var revised = new StringBuilder(original.Length);
