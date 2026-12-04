@@ -30,6 +30,34 @@ internal sealed class SpellCheckSession
 
     internal int SelectedCount => _selection.Length;
 
+    internal bool HasNonKoreanTextOnly()
+    {
+        var hasLetters = false;
+        foreach (var index in _selection)
+        {
+            var paragraph = _paragraphs[index];
+            if (paragraph.IsComment)
+            {
+                continue;
+            }
+
+            foreach (var analysis in AnalysisText.FromCue(index, paragraph.Text))
+            {
+                foreach (var character in analysis.Text)
+                {
+                    if (KiwiCandidates.IsHangul(character))
+                    {
+                        return false;
+                    }
+
+                    hasLetters |= char.IsLetter(character);
+                }
+            }
+        }
+
+        return hasLetters;
+    }
+
     internal List<Suggestion> Check(CancellationToken cancellationToken)
     {
         var suggestions = new List<Suggestion>();

@@ -38,6 +38,10 @@ public partial class PreviewWindow : Window
         Heading.Text = _strings.Title;
         Status.Text = _strings.LoadingModel;
         LoadingText.Text = _strings.LoadingModel;
+        LanguagePromptTitle.Text = _strings.LanguageWarningTitle;
+        LanguagePromptMessage.Text = _strings.LanguageWarningMessage;
+        LanguageCancelButton.Content = _strings.Cancel;
+        LanguageContinueButton.Content = _strings.Continue;
         CreditPluginBy.Text = _strings.CreditPluginBy;
         ColumnKind.Text = _strings.ColumnKind;
         ColumnOriginal.Text = _strings.ColumnOriginal;
@@ -91,16 +95,18 @@ public partial class PreviewWindow : Window
                 return;
             }
 
-            var package = KiwiAssets.CurrentPackage ?? throw new NotSupportedException(_strings.UnsupportedPlatform);
-            if (!KiwiAssets.HasLocalAssets(package))
+            if (_session.HasNonKoreanTextOnly())
             {
-                ShowDownloadState(package);
-                ShowDownloadPrompt();
-
+                MainContent.IsEnabled = false;
+                CancelButton.IsCancel = false;
+                LanguagePrompt.IsVisible = true;
+                LanguageCancelButton.IsCancel = true;
+                LanguageContinueButton.IsDefault = true;
+                LanguageContinueButton.Focus();
                 return;
             }
 
-            await RunCheckAsync(null);
+            await PrepareCheckAsync();
         }
         catch (Exception exception)
         {
@@ -109,6 +115,40 @@ public partial class PreviewWindow : Window
                 ShowCheckError(exception);
             }
         }
+    }
+
+    private async void OnContinueLanguage(object? sender, RoutedEventArgs e)
+    {
+        LanguageContinueButton.IsDefault = false;
+        LanguageCancelButton.IsCancel = false;
+        LanguagePrompt.IsVisible = false;
+        MainContent.IsEnabled = true;
+        CancelButton.IsCancel = true;
+        try
+        {
+            await PrepareCheckAsync();
+        }
+        catch (Exception exception)
+        {
+            if (!_closed)
+            {
+                ShowCheckError(exception);
+            }
+        }
+    }
+
+    private async Task PrepareCheckAsync()
+    {
+        var package = KiwiAssets.CurrentPackage ?? throw new NotSupportedException(_strings.UnsupportedPlatform);
+        if (!KiwiAssets.HasLocalAssets(package))
+        {
+            ShowDownloadState(package);
+            ShowDownloadPrompt();
+
+            return;
+        }
+
+        await RunCheckAsync(null);
     }
 
     private void ShowDownloadState(KiwiPackage package)

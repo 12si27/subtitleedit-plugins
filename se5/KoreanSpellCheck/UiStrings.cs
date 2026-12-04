@@ -8,6 +8,9 @@ internal sealed class UiStrings
     {
         Title = "한국어 맞춤법 검사기",
         LoadingModel = "한국어 분석 중…",
+        LanguageWarningTitle = "한국어 자막이 아닌 것 같습니다",
+        LanguageWarningMessage = "검사할 자막에서 한글을 찾지 못했습니다. 계속할까요?",
+        Continue = "계속",
         DownloadTitle = "모델 다운로드",
         DownloadQuestion = "Kiwi 엔진과 모델을 다운로드할까요?",
         DownloadSizeFormat = "Kiwi {0} · 약 {1:0} MB",
@@ -58,6 +61,9 @@ internal sealed class UiStrings
     {
         Title = "Korean Spell Check",
         LoadingModel = "Analyzing Korean text…",
+        LanguageWarningTitle = "This may not be Korean subtitles",
+        LanguageWarningMessage = "No Hangul was found in the subtitles to check. Continue?",
+        Continue = "Continue",
         DownloadTitle = "Download Model",
         DownloadQuestion = "Download the Kiwi engine and model now?",
         DownloadSizeFormat = "Kiwi {0} · About {1:0} MB",
@@ -106,6 +112,9 @@ internal sealed class UiStrings
 
     public required string Title { get; init; }
     public required string LoadingModel { get; init; }
+    public required string LanguageWarningTitle { get; init; }
+    public required string LanguageWarningMessage { get; init; }
+    public required string Continue { get; init; }
     public required string DownloadTitle { get; init; }
     public required string DownloadQuestion { get; init; }
     public required string DownloadSizeFormat { get; init; }

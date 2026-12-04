@@ -5,6 +5,24 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 public sealed class SpellCheckTests
 {
     [Theory]
+    [InlineData("Hello there", true)]
+    [InlineData("こんにちは", true)]
+    [InlineData("Hello 안녕", false)]
+    [InlineData("123 !?", false)]
+    [InlineData("<i>안녕</i>", false)]
+    [InlineData("{\\font한글}Hello", true)]
+    public void WarnsOnlyWhenSelectedTextHasLettersButNoHangul(string text, bool expected)
+    {
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle { Paragraphs = [new PluginParagraph { Text = text }, new PluginParagraph { Text = "안녕" }] },
+            SelectedIndices = [0],
+        });
+
+        Assert.Equal(expected, session.HasNonKoreanTextOnly());
+    }
+
+    [Theory]
     [InlineData("Korean")]
     [InlineData("ko")]
     [InlineData("ko-KR")]
