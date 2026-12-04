@@ -17,6 +17,7 @@ internal sealed class Kiwi : IDisposable
     private readonly UiStrings _strings;
     private nint _handle;
     private nint _typos;
+    private nint _basicTypos;
 
     static Kiwi()
     {
@@ -63,7 +64,9 @@ internal sealed class Kiwi : IDisposable
         try
         {
             // The basic set excludes continual and lengthening corrections.
-            var typoSet = RequireHandle(Native.kiwi_typo_copy(RequireHandle(Native.kiwi_typo_get_default(BasicTypoSet))));
+            var basic = RequireHandle(Native.kiwi_typo_get_default(BasicTypoSet));
+            _basicTypos = RequireHandle(Native.kiwi_typo_prepare(basic));
+            var typoSet = RequireHandle(Native.kiwi_typo_copy(basic));
             try
             {
                 if (Native.kiwi_typo_set_fuzzy_typo_cost(typoSet, FuzzyTypoCost, 0, 3) < 0)
@@ -95,13 +98,13 @@ internal sealed class Kiwi : IDisposable
         }
     }
 
-    internal List<Morpheme> Analyze(string text)
+    internal List<Morpheme> Analyze(string text, bool fuzzy = true)
     {
         var options = new AnalyzeOptions
         {
             MatchOptions = MatchAll,
             DialectCost = 3,
-            TypoTransformer = _typos,
+            TypoTransformer = fuzzy ? _typos : _basicTypos,
             TypoThreshold = 2.5f,
         };
 
@@ -136,6 +139,12 @@ internal sealed class Kiwi : IDisposable
 
     public void Dispose()
     {
+        if (_basicTypos != 0)
+        {
+            Native.kiwi_prepared_typo_close(_basicTypos);
+            _basicTypos = 0;
+        }
+
         if (_typos != 0)
         {
             Native.kiwi_prepared_typo_close(_typos);

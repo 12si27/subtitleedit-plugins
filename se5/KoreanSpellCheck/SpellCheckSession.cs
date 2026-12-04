@@ -67,7 +67,10 @@ internal sealed class SpellCheckSession
         }
 
         using var kiwi = new Kiwi(_strings);
-        foreach (var index in _selection)
+        var selected = _selection.ToHashSet();
+        var protectedNames = new HashSet<string>(StringComparer.Ordinal);
+        var analyses = new List<(AnalysisText Text, List<Morpheme> BasicTokens)>();
+        for (var index = 0; index < _paragraphs.Count; index++)
         {
             var paragraph = _paragraphs[index];
             if (paragraph.IsComment)
@@ -80,19 +83,42 @@ internal sealed class SpellCheckSession
                 cancellationToken.ThrowIfCancellationRequested();
                 if (analysis.Text.Any(KiwiCandidates.IsHangul))
                 {
-                    CheckText(kiwi, analysis, suggestions);
+                    var basic = kiwi.Analyze(analysis.Text, fuzzy: false);
+                    foreach (var token in basic)
+                    {
+                        if (token.Tag == "NNP" && token.TypoCost == 0 && token.Length > 0 &&
+                            token.Start >= 0 && token.End <= analysis.Text.Length &&
+                            token.Form.All(KiwiCandidates.IsHangul) &&
+                            analysis.Text.AsSpan(token.Start, token.Length).SequenceEqual(token.Form))
+                        {
+                            protectedNames.Add(token.Form);
+                        }
+                    }
+
+                    if (selected.Contains(index))
+                        analyses.Add((analysis, basic));
                 }
             }
+        }
+
+        foreach (var (analysis, basic) in analyses)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            CheckText(kiwi, analysis, basic, protectedNames, suggestions);
         }
 
         return suggestions;
     }
 
-    private static void CheckText(Kiwi kiwi, AnalysisText analysis, List<Suggestion> suggestions)
+    private static void CheckText(Kiwi kiwi, AnalysisText analysis, IReadOnlyList<Morpheme> basic,
+        HashSet<string> protectedNames, List<Suggestion> suggestions)
     {
         var text = analysis.Text;
         var tokens = kiwi.Analyze(text);
+        var basicTypos = KiwiCandidates.Typos(text, basic).ToHashSet();
         var candidates = KiwiCandidates.Typos(text, tokens)
+            .Where(candidate => basicTypos.Contains(candidate) ||
+                !protectedNames.Contains(text.Substring(candidate.Range.Start, candidate.Range.Length)))
             .Concat(KiwiCandidates.Spacing(text, kiwi.Space(text)));
 
         var accepted = new List<Suggestion>();

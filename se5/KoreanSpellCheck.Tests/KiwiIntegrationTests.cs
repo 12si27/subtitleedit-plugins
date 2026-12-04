@@ -5,6 +5,31 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 public sealed class KiwiIntegrationTests
 {
     [KiwiFact]
+    public void ProtectsProperNounsAcrossSubtitleWhileKeepingOtherCorrections()
+    {
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs =
+                [
+                    new PluginParagraph { Text = "마셀린을 찾아올게" },
+                    new PluginParagraph { Text = "마셀린은 아주 옛날에나 있었어" },
+                    new PluginParagraph { Text = "이럿것도" },
+                    new PluginParagraph { Text = "오랫만이야!" },
+                ],
+            },
+            SelectedIndices = [1, 2, 3],
+        });
+
+        var suggestions = session.Check(default);
+        Assert.DoesNotContain(suggestions, item => item.Original == "마셀린");
+        Assert.Contains(suggestions, item => item.Original == "이럿" && item.Candidate.Replacement == "이런");
+        Assert.Contains(suggestions, item => item.Original == "오랫만" && item.Candidate.Replacement == "오랜만");
+        Assert.DoesNotContain(suggestions, item => item.Source.ParagraphIndex == 0);
+    }
+
+    [KiwiFact]
     public void CorrectsAnEditDistanceTypoWithFuzzyMatching()
     {
         var session = new SpellCheckSession(new PluginRequest
