@@ -21,7 +21,24 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    name: Test with Kiwi (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            library: kiwi_lnx_x86_64_v0.24.1.tgz
+            checksum: 534f3b507784ea0f2c26884a13c22f2bfa573f86b6c20b9856feb9050a88f47a
+            library_path: lib/libkiwi.so.0.24.1
+          - runner: macos-15
+            library: kiwi_mac_arm64_v0.24.1.tgz
+            checksum: 510680643980c4af94bee57151020b6373a098bac809084e7cb26080fc5bd9b9
+            library_path: lib/libkiwi.0.24.1.dylib
+          - runner: macos-15-intel
+            library: kiwi_mac_x86_64_v0.24.1.tgz
+            checksum: 9042ea4ca99bbb57c8bd3574b2cb1542958734e1f1de8ff8fe6a6ad05e5f077a
+            library_path: lib/libkiwi.0.24.1.dylib
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -34,23 +51,26 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Prepare Kiwi 0.24.1 test assets
+        env:
+          KIWI_LIBRARY_ARCHIVE: ${{ matrix.library }}
+          KIWI_LIBRARY_CHECKSUM: ${{ matrix.checksum }}
+          KIWI_LIBRARY_PATH: ${{ matrix.library_path }}
         run: |
           kiwi_dir="$RUNNER_TEMP/kiwi-0.24.1"
           mkdir -p "$kiwi_dir"
           cd "$kiwi_dir"
           release=https://github.com/bab2min/Kiwi/releases/download/v0.24.1
-          library=kiwi_lnx_x86_64_v0.24.1.tgz
           model=kiwi_model_v0.24.1_base.tgz
-          curl --fail --location --retry 3 --output "$library" "$release/$library"
+          curl --fail --location --retry 3 --output "$KIWI_LIBRARY_ARCHIVE" "$release/$KIWI_LIBRARY_ARCHIVE"
           curl --fail --location --retry 3 --output "$model" "$release/$model"
-          sha256sum --check <<EOF
-          534f3b507784ea0f2c26884a13c22f2bfa573f86b6c20b9856feb9050a88f47a  $library
+          shasum -a 256 --check <<EOF
+          $KIWI_LIBRARY_CHECKSUM  $KIWI_LIBRARY_ARCHIVE
           50d163e1af817444ef21f7ec5ea07ef69fb347282d57a6b49260f2039d4dc346  $model
           EOF
-          tar -xzf "$library" lib/libkiwi.so.0.24.1
+          tar -xzf "$KIWI_LIBRARY_ARCHIVE" "$KIWI_LIBRARY_PATH"
           tar -xzf "$model"
           {
-            echo "KOREAN_SPELL_CHECK_KIWI_LIBRARY=$kiwi_dir/lib/libkiwi.so.0.24.1"
+            echo "KOREAN_SPELL_CHECK_KIWI_LIBRARY=$kiwi_dir/$KIWI_LIBRARY_PATH"
             echo "KOREAN_SPELL_CHECK_KIWI_MODEL=$kiwi_dir/models/cong/base"
           } >> "$GITHUB_ENV"
 
@@ -58,18 +78,29 @@ jobs:
         run: dotnet test se5/KoreanSpellCheck.Tests/KoreanSpellCheck.Tests.csproj -c Release
 
   build:
+    name: Build (${{ matrix.rid }})
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - rid: linux-x64
+            runner: ubuntu-latest
             os: linux
             exe: KoreanSpellCheck
           - rid: win-x64
+            runner: ubuntu-latest
             os: windows
             exe: KoreanSpellCheck.exe
+          - rid: osx-arm64
+            runner: macos-15
+            os: macos
+            exe: KoreanSpellCheck
+          - rid: osx-x64
+            runner: macos-15-intel
+            os: macos
+            exe: KoreanSpellCheck
 
     steps:
       - name: Checkout
@@ -93,6 +124,15 @@ jobs:
             -p:DebugType=None \
             -p:DebugSymbols=false \
             -o "$RUNNER_TEMP/staging/KoreanSpellCheck"
+
+      - name: Check macOS executable starts
+        if: matrix.os == 'macos'
+        run: |
+          status=0
+          output=$("$RUNNER_TEMP/staging/KoreanSpellCheck/KoreanSpellCheck" 2>&1) || status=$?
+          printf '%s\n' "$output"
+          test "$status" -eq 1
+          grep -Fxq 'Usage: KoreanSpellCheck <requestFilePath>' <<< "$output"
 
       - name: Write manifest and package zip
         env:

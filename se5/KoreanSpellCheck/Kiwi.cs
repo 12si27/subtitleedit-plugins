@@ -37,7 +37,8 @@ internal sealed class Kiwi : IDisposable
                 return 0;
             }
 
-            var libraryName = OperatingSystem.IsWindows() ? "kiwi.dll" : "libkiwi.so";
+            var libraryName = OperatingSystem.IsMacOS() ? "libkiwi.dylib" :
+                OperatingSystem.IsWindows() ? "kiwi.dll" : "libkiwi.so";
             var path = GetAssetPath(LibraryVariable, libraryName);
             if (!File.Exists(path))
             {
@@ -50,10 +51,13 @@ internal sealed class Kiwi : IDisposable
 
     internal Kiwi()
     {
-        if (RuntimeInformation.ProcessArchitecture != Architecture.X64 ||
-            !(OperatingSystem.IsLinux() || OperatingSystem.IsWindows()))
+        var architecture = RuntimeInformation.ProcessArchitecture;
+        var supported = OperatingSystem.IsMacOS()
+            ? architecture is Architecture.Arm64 or Architecture.X64
+            : architecture == Architecture.X64 && (OperatingSystem.IsLinux() || OperatingSystem.IsWindows());
+        if (!supported)
         {
-            throw new NotSupportedException("이 빌드의 Kiwi 연동은 Linux x64와 Windows x64용입니다.");
+            throw new NotSupportedException("Kiwi 연동은 Linux·Windows x64와 macOS arm64·x64를 지원합니다.");
         }
 
         var version = Marshal.PtrToStringUTF8(Native.kiwi_version());
