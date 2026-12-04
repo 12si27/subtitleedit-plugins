@@ -45,6 +45,10 @@ public partial class PreviewWindow : Window
         DownloadTitle.Text = _strings.DownloadTitle;
         DownloadDescription.Text = _strings.DownloadDescription;
         DownloadButton.Content = _strings.Download;
+        PromptTitle.Text = _strings.DownloadTitle;
+        PromptQuestion.Text = _strings.DownloadQuestion;
+        PromptLaterButton.Content = _strings.NotNow;
+        PromptDownloadButton.Content = _strings.Download;
         CancelButton.Content = _strings.Cancel;
         Apply.Content = _strings.ApplySelected;
         EmptyTitle.Text = _strings.NoSuggestionsTitle;
@@ -91,10 +95,7 @@ public partial class PreviewWindow : Window
             if (!KiwiAssets.HasLocalAssets(package))
             {
                 ShowDownloadState(package);
-                if (await ConfirmDownloadAsync(package) && !_closed)
-                {
-                    await RunCheckAsync(package);
-                }
+                ShowDownloadPrompt();
 
                 return;
             }
@@ -117,68 +118,55 @@ public partial class PreviewWindow : Window
         EditHint.IsVisible = false;
         DownloadState.IsVisible = true;
         DownloadButton.IsEnabled = true;
-        DownloadProgress.IsVisible = false;
-        DownloadProgress.IsIndeterminate = false;
-        DownloadProgress.Value = 0;
+        UpdateDownloadProgress(new KiwiDownloadProgress(0, package.Size + KiwiAssets.ModelArchiveSize, false));
         Status.Text = _strings.DownloadRequired;
         DownloadDetail.Text = _strings.Format(_strings.DownloadSizeFormat,
             (package.Size + KiwiAssets.ModelArchiveSize) / 1_000_000.0);
     }
 
-    private Task<bool> ConfirmDownloadAsync(KiwiPackage package)
+    // Keep the confirmation in the plugin window. A native owned modal opened
+    // during OnOpened can leave the window inaccessible on Linux compositors.
+    private void ShowDownloadPrompt()
     {
-        var dialog = new Window
-        {
-            Title = _strings.DownloadTitle,
-            Width = 430,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
-            ShowInTaskbar = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-        };
-        var accept = new Button
-        {
-            Content = _strings.Download,
-            Classes = { "accent" },
-            MinWidth = 88,
-            IsDefault = true,
-        };
-        var decline = new Button { Content = _strings.NotNow, MinWidth = 88, IsCancel = true };
-        accept.Click += (_, _) => dialog.Close(true);
-        decline.Click += (_, _) => dialog.Close(false);
-        dialog.Content = new StackPanel
-        {
-            Margin = new Thickness(24),
-            Spacing = 16,
-            Children =
-            {
-                new TextBlock { Text = _strings.DownloadQuestion, TextWrapping = TextWrapping.Wrap },
-                new TextBlock
-                {
-                    Text = _strings.Format(_strings.DownloadSizeFormat,
-                        (package.Size + KiwiAssets.ModelArchiveSize) / 1_000_000.0),
-                    FontSize = 12,
-                    Opacity = 0.72,
-                    TextWrapping = TextWrapping.Wrap,
-                },
-                new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    Spacing = 8,
-                    Children = { decline, accept },
-                },
-            },
-        };
-        return dialog.ShowDialog<bool>(this);
+        PromptDetail.Text = DownloadDetail.Text;
+        CancelButton.IsCancel = false;
+        MainContent.IsEnabled = false;
+        DownloadPrompt.IsVisible = true;
+        PromptLaterButton.IsCancel = true;
+        PromptDownloadButton.IsDefault = true;
+        PromptDownloadButton.Focus();
+    }
+
+    private void DismissDownloadPrompt()
+    {
+        PromptLaterButton.IsCancel = false;
+        PromptDownloadButton.IsDefault = false;
+        DownloadPrompt.IsVisible = false;
+        MainContent.IsEnabled = true;
+        CancelButton.IsCancel = true;
+    }
+
+    private void OnDeclineDownload(object? sender, RoutedEventArgs e)
+    {
+        DismissDownloadPrompt();
+        DownloadButton.Focus();
     }
 
     private async void OnDownload(object? sender, RoutedEventArgs e)
     {
+        DismissDownloadPrompt();
         if (KiwiAssets.CurrentPackage is { } package)
         {
             await RunCheckAsync(package);
         }
+    }
+
+    private void UpdateDownloadProgress(KiwiDownloadProgress state)
+    {
+        DownloadProgress.IsIndeterminate = state.Installing;
+        DownloadProgress.Value = state.Percent;
+        DownloadProgressText.Text = _strings.Format(_strings.DownloadProgressFormat,
+            state.Downloaded / 1_000_000.0, state.Total / 1_000_000.0, state.Percent);
     }
 
     private async Task RunCheckAsync(KiwiPackage? downloadPackage)
@@ -196,8 +184,8 @@ public partial class PreviewWindow : Window
             if (downloadPackage is { } package)
             {
                 DownloadButton.IsEnabled = false;
-                DownloadProgress.IsVisible = true;
-                DownloadProgress.Value = 0;
+                DownloadDetail.Text = _strings.DownloadingKiwi;
+                UpdateDownloadProgress(new KiwiDownloadProgress(0, package.Size + KiwiAssets.ModelArchiveSize, false));
                 Status.Text = _strings.DownloadingKiwi;
                 var progress = new Progress<KiwiDownloadProgress>(state =>
                 {
@@ -206,12 +194,9 @@ public partial class PreviewWindow : Window
                         return;
                     }
 
-                    DownloadProgress.IsIndeterminate = state.Installing;
-                    DownloadProgress.Value = state.Percent;
+                    UpdateDownloadProgress(state);
                     Status.Text = state.Installing ? _strings.InstallingKiwi : _strings.DownloadingKiwi;
-                    DownloadDetail.Text = state.Installing ? _strings.InstallingKiwi :
-                        _strings.Format(_strings.DownloadProgressFormat,
-                            state.Downloaded / 1_000_000.0, state.Total / 1_000_000.0, state.Percent);
+                    DownloadDetail.Text = Status.Text;
                 });
 
                 await Task.Run(() => KiwiInstaller.InstallAsync(package, KiwiAssets.CacheDirectory(package),
