@@ -289,7 +289,7 @@ public partial class PreviewWindow : Window
             DownloadState.IsVisible = false;
             Status.Text = _strings.LoadingModel;
             LoadingState.IsVisible = true;
-            EditHint.IsVisible = false;
+            EditHint.IsVisible = true;
             var suggestions = await Task.Run(() => session.Check(cancellation.Token), cancellation.Token);
             if (_closed)
             {
