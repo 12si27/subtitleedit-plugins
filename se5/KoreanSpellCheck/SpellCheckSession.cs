@@ -62,9 +62,10 @@ internal sealed class SpellCheckSession
             .Select(group => new TextRange(group.Min(token => token.Start),
                 group.Max(token => token.End) - group.Min(token => token.Start))).ToArray();
 
-        // Prefer a specific grammatical reason and use the typo analysis to
+        // Prefer specific rule explanations and use the typo analysis to
         // identify spacing boundaries without splitting a corrected morpheme.
-        var candidates = CorrectionRules.Grammar(text, corrected)
+        var candidates = CorrectionRules.Spelling(text)
+            .Concat(CorrectionRules.Grammar(text, corrected))
             .Concat(CorrectionRules.Grammar(text, literal))
             .Concat(CorrectionRules.KiwiTypos(text, corrected))
             .Concat(CorrectionRules.Spacing(text, kiwi.Space(text), corrected));

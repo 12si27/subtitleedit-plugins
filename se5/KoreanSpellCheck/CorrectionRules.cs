@@ -1,12 +1,26 @@
+using System.Text.RegularExpressions;
+
 namespace SubtitleEdit.Plugins.KoreanSpellCheck;
 
 internal enum IssueKind { Spelling, Spacing, Grammar }
 
 internal sealed record Candidate(string RuleId, IssueKind Kind, TextRange Range, string Replacement, string Reason);
 
-internal static class CorrectionRules
+internal static partial class CorrectionRules
 {
     internal static bool IsHangul(char value) => value is >= '가' and <= '힣';
+
+    internal static IEnumerable<Candidate> Spelling(string text)
+    {
+        foreach (Match match in IncorrectPastTense().Matches(text))
+        {
+            yield return new("ko.dwaet-past", IssueKind.Spelling, new TextRange(match.Index, match.Length),
+                "됐" + match.Value[1..], "'되었-'을 줄일 때는 '됐-'으로 씁니다.");
+        }
+    }
+
+    [GeneratedRegex(@"(?<![\p{L}\p{M}\p{N}_])됬(?:습니다|다고|어|다)(?![\p{L}\p{M}\p{N}_])")]
+    private static partial Regex IncorrectPastTense();
 
     internal static IEnumerable<Candidate> KiwiTypos(string text, IReadOnlyList<Morpheme> tokens)
     {

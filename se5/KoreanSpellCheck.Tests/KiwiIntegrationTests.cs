@@ -30,6 +30,17 @@ public sealed class KiwiIntegrationTests
             (@"{\i1}책를 읽었어{\i0}\N- 되요.", @"{\i1}책을 읽었어{\i0}\N- 돼요.",
                 ["ko.object-particle", "ko.dwaeyo"]),
             (@"{\p1}m 0 0 l 10 10{\p0}\N되요", @"{\p1}m 0 0 l 10 10{\p0}\N되요", []),
+            ("다 됬어.", "다 됐어.", ["ko.dwaet-past"]),
+            ("다 됬다.", "다 됐다.", ["ko.dwaet-past"]),
+            ("다 됬습니다.", "다 됐습니다.", ["ko.dwaet-past"]),
+            ("이제 끝났으니까 됬다고 해.", "이제 끝났으니까 됐다고 해.", ["ko.dwaet-past"]),
+            ("됐.", "됐.", []),
+            ("됐어", "됐어", []),
+            ("됐다", "됐다", []),
+            ("다 됐습니다.", "다 됐습니다.", []),
+            ("됐다고 했잖아.", "됐다고 했잖아.", []),
+            ("<i>됬어</i>", "<i>됐어</i>", ["ko.dwaet-past"]),
+            ("됬<i>어</i>", "됬<i>어</i>", []),
             ("책를 읽었어", "책를 읽었어", []), // Outside the selection.
         ];
 
@@ -55,6 +66,31 @@ public sealed class KiwiIntegrationTests
 
         Assert.Equal("되요.", Assert.Single(suggestions, item =>
             item.Source.ParagraphIndex == 2 && item.Candidate.RuleId == "ko.dwaeyo").Sentence);
+    }
+
+    [KiwiFact]
+    public void RecordsKnownSpellingGapsAndTheirCorrectCounterparts()
+    {
+        (string Error, string Correct)[] gaps =
+        [
+            ("몇일이야?", "며칠이야?"),
+            ("어의없어.", "어이없어."),
+            ("설겆이했어?", "설거지했어?"),
+            ("금새 돌아올게.", "금세 돌아올게."),
+            ("궂이 그럴 필요는 없어.", "굳이 그럴 필요는 없어."),
+            ("내일 뵈요.", "내일 봬요."),
+        ];
+
+        var paragraphs = gaps.SelectMany(gap => new[] { gap.Error, gap.Correct })
+            .Select(text => new PluginParagraph { Text = text }).ToList();
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle { Paragraphs = paragraphs },
+            SelectedIndices = Enumerable.Range(0, paragraphs.Count).ToList(),
+        });
+
+        // Update the error cases when a rule can correct them. Keep the controls free of suggestions.
+        Assert.Empty(session.Check(default));
     }
 
     private sealed class KiwiFactAttribute : FactAttribute

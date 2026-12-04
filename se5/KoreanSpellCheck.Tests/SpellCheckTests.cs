@@ -4,6 +4,35 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 
 public sealed class SpellCheckTests
 {
+    [Theory]
+    [InlineData("됬어", "됐어")]
+    [InlineData("됬다", "됐다")]
+    [InlineData("됬습니다", "됐습니다")]
+    [InlineData("됬다고", "됐다고")]
+    public void CorrectsOnlyTheTargetPastTenseWord(string original, string expected)
+    {
+        var rule = Assert.Single(CorrectionRules.Spelling($"다 {original}!"));
+        Assert.Equal("ko.dwaet-past", rule.RuleId);
+        Assert.Equal(IssueKind.Spelling, rule.Kind);
+        Assert.Equal(new TextRange(2, original.Length), rule.Range);
+        Assert.Equal(expected, rule.Replacement);
+    }
+
+    [Theory]
+    [InlineData("됐.")]
+    [InlineData("됐어")]
+    [InlineData("됐다")]
+    [InlineData("됐습니다")]
+    [InlineData("됐다고")]
+    [InlineData("안됬어")]
+    [InlineData("됬다가")]
+    [InlineData("됬어요")]
+    [InlineData("A됬어")]
+    public void LeavesCorrectAndNonStandaloneFormsAlone(string text)
+    {
+        Assert.Empty(CorrectionRules.Spelling(text));
+    }
+
     [Fact]
     public void MapsUtf16OffsetsAndRejectsEditsAcrossTagsOrBreaks()
     {
