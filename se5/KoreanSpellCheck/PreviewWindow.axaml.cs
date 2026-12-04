@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
+using CommunityToolkit.Mvvm.ComponentModel;
 using SubtitleEdit.Plugins.Shared;
 
 namespace SubtitleEdit.Plugins.KoreanSpellCheck;
@@ -195,6 +196,17 @@ public partial class PreviewWindow : Window
         var count = _rows.Count(row => row.Checked);
         CheckedCount.Text = _rows.Count == 0 ? string.Empty : $"적용할 자막 {count}개";
         Apply.IsEnabled = count > 0;
+        SelectAll.IsEnabled = _rows.Count > 0;
+        SelectAll.IsChecked = count == 0 ? false : count == _rows.Count ? true : null;
+    }
+
+    private void OnSelectAll(object? sender, RoutedEventArgs e)
+    {
+        var isChecked = _rows.Any(row => !row.Checked);
+        foreach (var row in _rows)
+        {
+            row.Checked = isChecked;
+        }
     }
 
     private void OnApply(object? sender, RoutedEventArgs e)
@@ -210,6 +222,7 @@ public partial class PreviewWindow : Window
 }
 
 internal sealed class SuggestionRow(int cueIndex, string original, Suggestion[] suggestions, Action selectionChanged)
+    : ObservableObject
 {
     private bool _checked;
 
@@ -226,9 +239,8 @@ internal sealed class SuggestionRow(int cueIndex, string original, Suggestion[] 
         get => _checked;
         set
         {
-            if (_checked != value)
+            if (SetProperty(ref _checked, value))
             {
-                _checked = value;
                 selectionChanged();
             }
         }

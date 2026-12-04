@@ -5,6 +5,26 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 public sealed class SpellCheckTests
 {
     [Fact]
+    public void NotifiesBoundCheckboxesWhenCheckedStateChanges()
+    {
+        var notifications = new List<string?>();
+        var selectionChanges = 0;
+        var suggestion = new Suggestion(
+            new Candidate("test", IssueKind.Spelling, new TextRange(0, 1), "y"),
+            new SourceRange(0, new TextRange(0, 1)),
+            "x");
+        var row = new SuggestionRow(0, "x", [suggestion], () => selectionChanges++);
+        row.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
+
+        row.Checked = true;
+        row.Checked = true;
+
+        Assert.True(row.Checked);
+        Assert.Equal(nameof(SuggestionRow.Checked), Assert.Single(notifications));
+        Assert.Equal(1, selectionChanges);
+    }
+
+    [Fact]
     public void MapsUtf16OffsetsAndRejectsEditsAcrossTagsOrBreaks()
     {
         var analysis = Assert.Single(AnalysisText.FromCue(7, "😀<i>책</i>를\r\n읽었어"));
