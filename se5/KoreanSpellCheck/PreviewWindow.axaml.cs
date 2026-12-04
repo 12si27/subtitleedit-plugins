@@ -309,6 +309,7 @@ public partial class PreviewWindow : Window
             ResultsSummary.Text = _strings.Format(_strings.ResultsSummaryFormat, session.SelectedCount, _rows.Count);
             LoadingState.IsVisible = false;
             Review.IsVisible = _rows.Count > 0;
+            StatusBar.IsVisible = !Review.IsVisible;
             EditHint.IsVisible = Review.IsVisible;
             EmptyState.IsVisible = _rows.Count == 0;
             UpdateFilterButtons();
