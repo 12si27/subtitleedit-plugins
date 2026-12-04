@@ -17,11 +17,11 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: 'Publish a GitHub release. Bumps the minor in plugin.json unless a version is specified.'
+        description: 'Publish a GitHub release. Bumps the minor in plugin.json and commits it back.'
         type: boolean
         default: false
       version:
-        description: 'Optional explicit version (e.g. 0.1.0 for the first release).'
+        description: 'Optional explicit version (e.g. 1.2.0). Overrides the auto-minor-bump.'
         required: false
         type: string
 
