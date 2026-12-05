@@ -22,6 +22,7 @@ internal sealed class UiStrings
         DownloadProgressFormat = "{0:0.0} / {1:0.0} MB ({2:0}%)",
         DownloadFailed = "Kiwi 다운로드에 실패했습니다. 다시 시도해 주세요.",
         EditHint = "수정안 텍스트를 더블 클릭하여 직접 수정할 수 있습니다.",
+        ExcludeAmbiguous = "모호한 교정 제외",
         CreditPluginBy = "Plugin by 12시27분 (",
         SelectAll = "모든 수정 제안 선택",
         Suggestions = "수정 제안",
@@ -76,6 +77,7 @@ internal sealed class UiStrings
         DownloadProgressFormat = "{0:0.0} / {1:0.0} MB ({2:0}%)",
         DownloadFailed = "Kiwi download failed. Please try again.",
         EditHint = "Double-click suggestion text to edit it.",
+        ExcludeAmbiguous = "Exclude ambiguous suggestions",
         CreditPluginBy = "Plugin by 12si27 (",
         SelectAll = "Select all suggestions",
         Suggestions = "Suggestions",
@@ -128,6 +130,7 @@ internal sealed class UiStrings
     public required string DownloadProgressFormat { get; init; }
     public required string DownloadFailed { get; init; }
     public required string EditHint { get; init; }
+    public required string ExcludeAmbiguous { get; init; }
     public required string CreditPluginBy { get; init; }
     public required string SelectAll { get; init; }
     public required string Suggestions { get; init; }

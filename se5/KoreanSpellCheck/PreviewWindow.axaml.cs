@@ -25,6 +25,9 @@ public partial class PreviewWindow : Window
     private CancellationTokenSource? _checkCancellation;
     private SpellCheckSession? _session;
     private List<SuggestionRow> _rows = new();
+    private List<SuggestionRow>? _allRows;
+    private List<SuggestionRow>? _unambiguousRows;
+    private readonly CheckPreferences _preferences;
     private bool _closed;
     private WindowPlacement? _normalPlacement;
     private string _sortColumn = "number";
@@ -39,6 +42,9 @@ public partial class PreviewWindow : Window
         _request = request;
         _strings = UiStrings.For(request.UiLanguage);
         InitializeComponent();
+        _preferences = CheckPreferences.Load();
+        ExcludeAmbiguous.Content = _strings.ExcludeAmbiguous;
+        ExcludeAmbiguous.IsChecked = _preferences.ExcludeAmbiguous;
         var placement = WindowPlacement.Load()?.Fit(Screens.All);
         if (placement is not null)
         {
@@ -291,31 +297,30 @@ public partial class PreviewWindow : Window
             Status.Text = _strings.LoadingModel;
             LoadingState.IsVisible = true;
             EditHint.IsVisible = true;
-            var suggestions = await Task.Run(() => session.Check(cancellation.Token), cancellation.Token);
+            var suggestions = await Task.Run(() => session.Check(cancellation.Token, excludeAmbiguous: false), cancellation.Token);
             if (_closed)
             {
                 return;
             }
 
             var paragraphs = _request.Subtitle.Paragraphs!;
-            _rows = suggestions.GroupBy(item => item.Source.ParagraphIndex)
+            _allRows = suggestions.GroupBy(item => item.Source.ParagraphIndex)
                 .Select(group => new SuggestionRow(group.Key, paragraphs[group.Key].Text,
                     group.OrderBy(item => item.Source.Range.Start).ToArray(), _request.Subtitle.Format,
                     _strings, UpdateSelection))
                 .ToList();
-            _spacingFirst = SuggestionRow.SpacingFirst(_rows);
-            Status.Text = _rows.Count == 0
-                ? _strings.Format(_strings.NoSuggestionsSummaryFormat, session.SelectedCount)
-                : string.Empty;
-            ResultsSummary.Text = _strings.Format(_strings.ResultsSummaryFormat, session.SelectedCount, _rows.Count);
+            _unambiguousRows = _allRows.Select(row =>
+                {
+                    var safe = row.Suggestions.Where(item => !item.Ambiguous).ToArray();
+                    return safe.Length == row.Suggestions.Count ? row : safe.Length == 0 ? null :
+                        new SuggestionRow(row.ParagraphIndex, paragraphs[row.ParagraphIndex].Text, safe,
+                            _request.Subtitle.Format, _strings, UpdateSelection);
+                }).OfType<SuggestionRow>().ToList();
             LoadingState.IsVisible = false;
-            Review.IsVisible = _rows.Count > 0;
-            StatusBar.IsVisible = !Review.IsVisible;
-            EditHint.IsVisible = Review.IsVisible;
-            EmptyState.IsVisible = _rows.Count == 0;
-            UpdateFilterButtons();
-            RefreshResults();
-            UpdateSelection();
+            ExcludeAmbiguous.IsEnabled = true;
+            StatusBar.IsVisible = false;
+            ResultsToolbar.IsVisible = true;
+            ShowSuggestions();
         }
         catch (OperationCanceledException) when (_closed)
         {
@@ -343,9 +348,35 @@ public partial class PreviewWindow : Window
         }
     }
 
+    private void OnExcludeAmbiguous(object? sender, RoutedEventArgs e)
+    {
+        _preferences.ExcludeAmbiguous = ExcludeAmbiguous.IsChecked == true;
+        _preferences.Save();
+        ShowSuggestions();
+    }
+
+    private void ShowSuggestions()
+    {
+        if (_allRows is null || _unambiguousRows is null || _session is null) return;
+        _rows = _preferences.ExcludeAmbiguous ? _unambiguousRows : _allRows;
+        _spacingFirst = SuggestionRow.SpacingFirst(_rows);
+        Status.Text = _rows.Count == 0
+            ? _strings.Format(_strings.NoSuggestionsSummaryFormat, _session.SelectedCount)
+            : string.Empty;
+        ResultsSummary.Text = _strings.Format(_strings.ResultsSummaryFormat, _session.SelectedCount, _rows.Count);
+        Review.IsVisible = _rows.Count > 0;
+        EditHint.IsVisible = Review.IsVisible;
+        EmptyState.IsVisible = _rows.Count == 0;
+        UpdateFilterButtons();
+        RefreshResults();
+        UpdateSelection();
+    }
+
     private void ShowCheckError(Exception exception)
     {
         Status.Text = exception.Message;
+        StatusBar.IsVisible = true;
+        ResultsToolbar.IsVisible = false;
         DownloadState.IsVisible = false;
         LoadingState.IsVisible = false;
         Review.IsVisible = false;

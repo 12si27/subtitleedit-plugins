@@ -61,3 +61,41 @@ internal sealed record WindowPlacement(int X, int Y, double Width, double Height
         return new WindowPlacement((int)x, (int)y, width, height);
     }
 }
+
+internal sealed class CheckPreferences
+{
+    public bool ExcludeAmbiguous { get; set; } = true;
+
+    private static string SettingsPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Subtitle Edit", "KoreanSpellCheck", "preferences.json");
+
+    internal static CheckPreferences Load()
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)))
+                return new();
+            return JsonSerializer.Deserialize<CheckPreferences>(File.ReadAllText(SettingsPath)) ?? new();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
+        {
+            return new();
+        }
+    }
+
+    internal void Save()
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)))
+                return;
+            Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+            File.WriteAllText(SettingsPath, JsonSerializer.Serialize(this));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            // Preferences must not interfere with applying subtitle changes.
+        }
+    }
+}
