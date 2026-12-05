@@ -12,6 +12,17 @@ internal static partial class KiwiCandidates
 {
     internal static bool IsHangul(char value) => value is >= '가' and <= '힣';
 
+    // Scores are model scores, not probabilities. A small gap is a conservative
+    // ambiguity signal, not proof that either grammatical analysis is correct.
+    internal static bool HasPlausibleEndingAcrossBoundary(IReadOnlyList<AnalysisResult> analyses, int boundary)
+    {
+        if (analyses.Count == 0) return false;
+        var best = analyses[0].Score;
+        return analyses.Skip(1).Any(analysis => best - analysis.Score <= 3.0f &&
+            analysis.Tokens.Any(token => token.Start < boundary && token.End > boundary &&
+                token.Tag is "EC" or "EF"));
+    }
+
     internal static IEnumerable<Candidate> Typos(string text, IReadOnlyList<Morpheme> tokens)
     {
         foreach (var token in tokens)

@@ -5,6 +5,41 @@ namespace SubtitleEdit.Plugins.KoreanSpellCheck.Tests;
 public sealed class KiwiIntegrationTests
 {
     [KiwiFact]
+    public void KeepsAmbiguousEndingsWhileCorrectingDependentNounSpacing()
+    {
+        string[] originals =
+        [
+            "우리가 네 아버지의 사본을\n끝없이 소유하고 사용할 수 있는데?",
+            "책을 읽는데 시간이 걸린다.",
+            "갈 수 있는데가 어디야?",
+            "그럴 수 있는데 왜 안 해?",
+        ];
+        string[] expected =
+        [
+            originals[0],
+            "책을 읽는 데 시간이 걸린다.",
+            "갈 수 있는 데가 어디야?",
+            originals[3],
+        ];
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = originals.Select(text => new PluginParagraph { Text = text }).ToList(),
+            },
+        });
+
+        var response = session.Apply(session.Check(default));
+        Assert.Equal(expected, response.Subtitle!.Paragraphs!.Select(paragraph => paragraph.Text));
+
+        var allSuggestions = session.Check(default, excludeAmbiguous: false);
+        Assert.Contains(allSuggestions, suggestion => suggestion.Source.ParagraphIndex == 0 && suggestion.Ambiguous);
+        var includingAmbiguous = session.Apply(allSuggestions);
+        Assert.Equal("우리가 네 아버지의 사본을\n끝없이 소유하고 사용할 수 있는 데?",
+            includingAmbiguous.Subtitle!.Paragraphs![0].Text);
+    }
+
+    [KiwiFact]
     public void CombinesTypoAndSpacingAtTheSameWordBoundary()
     {
         var session = new SpellCheckSession(new PluginRequest

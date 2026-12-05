@@ -99,6 +99,9 @@ internal sealed class Kiwi : IDisposable
     }
 
     internal List<Morpheme> Analyze(string text, bool fuzzy = true)
+        => AnalyzeAlternatives(text, 1, fuzzy)[0].Tokens;
+
+    internal List<AnalysisResult> AnalyzeAlternatives(string text, int topN, bool fuzzy = true)
     {
         var options = new AnalyzeOptions
         {
@@ -109,27 +112,33 @@ internal sealed class Kiwi : IDisposable
         };
 
         // The wide API returns UTF-16 ranges, matching offsets in .NET strings.
-        var result = RequireHandle(Native.kiwi_analyze_w(_handle, text, 1, options, 0));
+        var result = RequireHandle(Native.kiwi_analyze_w(_handle, text, topN, options, 0));
         try
         {
-            var count = Native.kiwi_res_word_num(result, 0);
-            if (count < 0)
+            var size = Native.kiwi_res_size(result);
+            if (size <= 0)
             {
                 throw NativeError();
             }
 
-            var tokens = new List<Morpheme>(count);
-            for (var index = 0; index < count; index++)
+            var analyses = new List<AnalysisResult>(size);
+            for (var analysis = 0; analysis < size; analysis++)
             {
-                tokens.Add(new Morpheme(
-                    Native.kiwi_res_position(result, 0, index),
-                    Native.kiwi_res_length(result, 0, index),
-                    Marshal.PtrToStringUni(RequireHandle(Native.kiwi_res_form_w(result, 0, index)))!,
-                    Marshal.PtrToStringUTF8(RequireHandle(Native.kiwi_res_tag(result, 0, index)))!,
-                    Native.kiwi_res_typo_cost(result, 0, index)));
+                var count = Native.kiwi_res_word_num(result, analysis);
+                if (count < 0) throw NativeError();
+                var tokens = new List<Morpheme>(count);
+                for (var index = 0; index < count; index++)
+                {
+                    tokens.Add(new Morpheme(
+                        Native.kiwi_res_position(result, analysis, index),
+                        Native.kiwi_res_length(result, analysis, index),
+                        Marshal.PtrToStringUni(RequireHandle(Native.kiwi_res_form_w(result, analysis, index)))!,
+                        Marshal.PtrToStringUTF8(RequireHandle(Native.kiwi_res_tag(result, analysis, index)))!,
+                        Native.kiwi_res_typo_cost(result, analysis, index)));
+                }
+                analyses.Add(new AnalysisResult(Native.kiwi_res_prob(result, analysis), tokens));
             }
-
-            return tokens;
+            return analyses;
         }
         finally
         {
@@ -200,6 +209,8 @@ internal sealed class Kiwi : IDisposable
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern int kiwi_free_string(nint value);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern nint kiwi_analyze_w(nint handle, [MarshalAs(UnmanagedType.LPWStr)] string text, int topN, AnalyzeOptions options, nint pretokenized);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern int kiwi_res_word_num(nint result, int analysis);
+        [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern int kiwi_res_size(nint result);
+        [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern float kiwi_res_prob(nint result, int analysis);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern int kiwi_res_position(nint result, int analysis, int token);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern int kiwi_res_length(nint result, int analysis, int token);
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)] internal static extern nint kiwi_res_form_w(nint result, int analysis, int token);
@@ -213,3 +224,5 @@ internal sealed record Morpheme(int Start, int Length, string Form, string Tag, 
 {
     internal int End => Start + Length;
 }
+
+internal sealed record AnalysisResult(float Score, List<Morpheme> Tokens);

@@ -2,7 +2,7 @@ using SubtitleEdit.Plugins.Shared;
 
 namespace SubtitleEdit.Plugins.KoreanSpellCheck;
 
-internal sealed record Suggestion(Candidate Candidate, SourceRange Source, string Original);
+internal sealed record Suggestion(Candidate Candidate, SourceRange Source, string Original, bool Ambiguous = false);
 
 internal sealed class SpellCheckSession
 {
@@ -58,7 +58,7 @@ internal sealed class SpellCheckSession
         return hasLetters;
     }
 
-    internal List<Suggestion> Check(CancellationToken cancellationToken)
+    internal List<Suggestion> Check(CancellationToken cancellationToken, bool excludeAmbiguous = true)
     {
         var suggestions = new List<Suggestion>();
         if (_selection.Length == 0)
@@ -104,14 +104,14 @@ internal sealed class SpellCheckSession
         foreach (var (analysis, basic) in analyses)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            CheckText(kiwi, analysis, basic, protectedNames, suggestions);
+            CheckText(kiwi, analysis, basic, protectedNames, suggestions, excludeAmbiguous);
         }
 
         return suggestions;
     }
 
     private static void CheckText(Kiwi kiwi, AnalysisText analysis, IReadOnlyList<Morpheme> basic,
-        HashSet<string> protectedNames, List<Suggestion> suggestions)
+        HashSet<string> protectedNames, List<Suggestion> suggestions, bool excludeAmbiguous)
     {
         var text = analysis.Text;
         var tokens = kiwi.Analyze(text);
@@ -121,16 +121,33 @@ internal sealed class SpellCheckSession
                 !protectedNames.Contains(text.Substring(candidate.Range.Start, candidate.Range.Length)))
             .Concat(KiwiCandidates.Spacing(text, kiwi.Space(text)));
 
-        var accepted = new List<Suggestion>();
-        foreach (var candidate in KiwiCandidates.Filter(text, tokens, candidates))
+        var filtered = KiwiCandidates.Filter(text, tokens, candidates).ToList();
+        // Only ask for alternative analyses when a dependent-noun boundary is
+        // proposed; endings can span that same boundary in conversational text.
+        var ambiguousBoundaries = filtered.Where(candidate => candidate.Kind == IssueKind.Spacing &&
+            candidate.Range.Length == 0 &&
+            tokens.Any(token => token.End == candidate.Range.Start && token.Tag == "ETM") &&
+            tokens.Any(token => token.Start == candidate.Range.Start && token.Tag == "NNB"))
+            .Select(candidate => candidate.Range.Start).ToHashSet();
+        if (ambiguousBoundaries.Count > 0)
         {
+            var alternatives = kiwi.AnalyzeAlternatives(text, 10);
+            ambiguousBoundaries.RemoveWhere(boundary => !KiwiCandidates.HasPlausibleEndingAcrossBoundary(alternatives, boundary));
+        }
+
+        var accepted = new List<Suggestion>();
+        foreach (var candidate in filtered)
+        {
+            var ambiguous = candidate.Kind == IssueKind.Spacing && candidate.Range.Length == 0 &&
+                ambiguousBoundaries.Contains(candidate.Range.Start);
+            if (ambiguous && excludeAmbiguous) continue;
             if (analysis.ToSource(candidate.Range) is not { } source ||
                 accepted.Any(previous => previous.Source.Range.ConflictsWith(source.Range)))
             {
                 continue;
             }
 
-            accepted.Add(new Suggestion(candidate, source, text.Substring(candidate.Range.Start, candidate.Range.Length)));
+            accepted.Add(new Suggestion(candidate, source, text.Substring(candidate.Range.Start, candidate.Range.Length), ambiguous));
         }
 
         suggestions.AddRange(accepted.OrderBy(suggestion => suggestion.Source.Range.Start));
