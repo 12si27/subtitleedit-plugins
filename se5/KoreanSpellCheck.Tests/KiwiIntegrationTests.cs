@@ -40,6 +40,32 @@ public sealed class KiwiIntegrationTests
     }
 
     [KiwiFact]
+    public void KeepsAmbiguousEndingsAcrossSubtitleLines()
+    {
+        string[] originals =
+        [
+            "이게 칼날을 막아서\n비모 목숨을 구했어.&#x20;",
+            "- 오!\n- 그래픽은 하나도 없는데,",
+            "책을 읽는데 시간이 걸린다.",
+            "갈 수 있는데가 어디야?",
+        ];
+        var session = new SpellCheckSession(new PluginRequest
+        {
+            Subtitle = new PluginSubtitle
+            {
+                Paragraphs = originals.Select(text => new PluginParagraph { Text = text }).ToList(),
+            },
+        });
+
+        var response = session.Apply(session.Check(default));
+        Assert.Equal(new[] { originals[0], originals[1], "책을 읽는 데 시간이 걸린다.", "갈 수 있는 데가 어디야?" },
+            response.Subtitle!.Paragraphs!.Select(paragraph => paragraph.Text));
+        var all = session.Check(default, excludeAmbiguous: false);
+        Assert.Contains(all, item => item.Source.ParagraphIndex == 0 && item.Ambiguous);
+        Assert.Contains(all, item => item.Source.ParagraphIndex == 1 && item.Ambiguous);
+    }
+
+    [KiwiFact]
     public void CombinesTypoAndSpacingAtTheSameWordBoundary()
     {
         var session = new SpellCheckSession(new PluginRequest

@@ -14,11 +14,12 @@ internal static partial class KiwiCandidates
 
     // Scores are model scores, not probabilities. A small gap is a conservative
     // ambiguity signal, not proof that either grammatical analysis is correct.
-    internal static bool HasPlausibleEndingAcrossBoundary(IReadOnlyList<AnalysisResult> analyses, int boundary)
+    internal static bool HasPlausibleEndingAcrossBoundary(IReadOnlyList<AnalysisResult> analyses, int boundary,
+        float maxScoreGap = 3.0f)
     {
         if (analyses.Count == 0) return false;
         var best = analyses[0].Score;
-        return analyses.Skip(1).Any(analysis => best - analysis.Score <= 3.0f &&
+        return analyses.Skip(1).Any(analysis => best - analysis.Score <= maxScoreGap &&
             analysis.Tokens.Any(token => token.Start < boundary && token.End > boundary &&
                 token.Tag is "EC" or "EF"));
     }

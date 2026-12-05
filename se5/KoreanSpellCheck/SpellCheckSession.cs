@@ -122,17 +122,29 @@ internal sealed class SpellCheckSession
             .Concat(KiwiCandidates.Spacing(text, kiwi.Space(text)));
 
         var filtered = KiwiCandidates.Filter(text, tokens, candidates).ToList();
-        // Only ask for alternative analyses when a dependent-noun boundary is
-        // proposed; endings can span that same boundary in conversational text.
+        // An ending can also span a boundary analyzed as an ending followed by
+        // a verb, as well as one analyzed as a modifier and dependent noun.
         var ambiguousBoundaries = filtered.Where(candidate => candidate.Kind == IssueKind.Spacing &&
             candidate.Range.Length == 0 &&
-            tokens.Any(token => token.End == candidate.Range.Start && token.Tag == "ETM") &&
-            tokens.Any(token => token.Start == candidate.Range.Start && token.Tag == "NNB"))
+            ((tokens.Any(token => token.End == candidate.Range.Start && token.Tag == "ETM") &&
+              tokens.Any(token => token.Start == candidate.Range.Start && token.Tag == "NNB")) ||
+             (tokens.Any(token => token.End == candidate.Range.Start && token.Tag is "EC" or "EF") &&
+              tokens.Any(token => token.Start == candidate.Range.Start &&
+                  (token.Tag.StartsWith("VV", StringComparison.Ordinal) || token.Tag.StartsWith("VA", StringComparison.Ordinal))))))
             .Select(candidate => candidate.Range.Start).ToHashSet();
         if (ambiguousBoundaries.Count > 0)
         {
             var alternatives = kiwi.AnalyzeAlternatives(text, 10);
-            ambiguousBoundaries.RemoveWhere(boundary => !KiwiCandidates.HasPlausibleEndingAcrossBoundary(alternatives, boundary));
+            ambiguousBoundaries.RemoveWhere(boundary =>
+            {
+                var right = tokens.FirstOrDefault(token => token.Start == boundary && token.Tag == "NNB");
+                // A subtitle ending at punctuation often lacks the rest of a
+                // spoken sentence; retain less dominant ending analyses there.
+                var trailing = right is not null ? text[right.End..].TrimStart() : string.Empty;
+                var maxScoreGap = right is not null && (trailing.Length == 0 || char.IsPunctuation(trailing[0]))
+                    ? 6.0f : 3.0f;
+                return !KiwiCandidates.HasPlausibleEndingAcrossBoundary(alternatives, boundary, maxScoreGap);
+            });
         }
 
         var accepted = new List<Suggestion>();
