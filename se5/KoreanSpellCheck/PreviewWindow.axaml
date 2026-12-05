@@ -82,13 +82,17 @@ Title="Korean Spell Check"
             <Setter Property="FontSize" Value="12" />
             <Setter Property="Template">
                 <ControlTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-                        <Border x:Name="SwitchTrack" Width="34" Height="19" CornerRadius="10"
-                                Background="{DynamicResource ReviewButton}" BorderBrush="{DynamicResource ReviewFieldBorder}"
-                                BorderThickness="1">
+                    <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center"
+                                RenderTransform="scale(1)">
+                        <Border x:Name="SwitchTrack" Width="34" Height="19" CornerRadius="10">
                             <Ellipse x:Name="SwitchThumb" Width="13" Height="13" Margin="2,0"
-                                     HorizontalAlignment="Left" VerticalAlignment="Center"
-                                     Fill="{DynamicResource ReviewMuted}" />
+                                     HorizontalAlignment="Left" VerticalAlignment="Center">
+                                <Ellipse.Transitions>
+                                    <Transitions>
+                                        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" />
+                                    </Transitions>
+                                </Ellipse.Transitions>
+                            </Ellipse>
                         </Border>
                         <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center"
                                           RecognizesAccessKey="True" />
@@ -96,17 +100,25 @@ Title="Korean Spell Check"
                 </ControlTemplate>
             </Setter>
         </Style>
+        <Style Selector="ToggleButton.filter-option /template/ Border#SwitchTrack">
+            <Setter Property="Background" Value="{DynamicResource ReviewButton}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ReviewFieldBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
         <Style Selector="ToggleButton.filter-option:checked /template/ Border#SwitchTrack">
             <Setter Property="Background" Value="{DynamicResource ReviewAccent}" />
             <Setter Property="BorderBrush" Value="{DynamicResource ReviewAccent}" />
         </Style>
+        <Style Selector="ToggleButton.filter-option /template/ Ellipse#SwitchThumb">
+            <Setter Property="RenderTransform" Value="translateX(0px)" />
+            <Setter Property="Fill" Value="{DynamicResource ReviewMuted}" />
+        </Style>
         <Style Selector="ToggleButton.filter-option:checked /template/ Ellipse#SwitchThumb">
-            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="RenderTransform" Value="translateX(15px)" />
             <Setter Property="Fill" Value="{DynamicResource ReviewOnAccent}" />
         </Style>
         <Style Selector="ToggleButton.filter-option:focus-visible /template/ Border#SwitchTrack">
             <Setter Property="BorderBrush" Value="{DynamicResource ReviewAccent}" />
-            <Setter Property="BorderThickness" Value="2" />
         </Style>
         <Style Selector="HyperlinkButton.credit-link">
             <Setter Property="MinHeight" Value="0" />
@@ -133,6 +145,7 @@ Title="Korean Spell Check"
                         <Button x:Name="FilterSpelling" Classes="filter-chip" Tag="spelling" Click="OnFilter" />
                         <Button x:Name="FilterSpacing" Classes="filter-chip" Tag="spacing" Click="OnFilter" />
                         <ToggleButton x:Name="ExcludeAmbiguous" Classes="filter-option" Margin="6,0,0,0"
+                                      Theme="{x:Null}" RenderTransform="scale(1)"
                                       VerticalAlignment="Center" Click="OnExcludeAmbiguous" />
                     </StackPanel>
                     <TextBlock x:Name="ResultsSummary" Grid.Column="1" FontSize="13" Foreground="{DynamicResource ReviewMuted}"
